@@ -1,4 +1,9 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  inject,
+  OnInit,
+  signal
+} from '@angular/core';
 
 import {
   ReactiveFormsModule,
@@ -13,10 +18,17 @@ import {
   RouterLink
 } from '@angular/router';
 
+import { HttpErrorResponse } from '@angular/common/http';
+
+import { finalize } from 'rxjs';
+
 import { Auth } from '../../core/services/auth/auth.service';
+
 import { ToastService } from '../../core/services/toast/toast';
+
 import { FormInput } from '../../shared/form-input/form-input.component';
-import { EmailOtpService } from '../../core/services/email-otp/email-otp';
+
+import { RegisterRequest } from '../../core/models/auth.model';
 
 
 @Component({
@@ -32,30 +44,23 @@ import { EmailOtpService } from '../../core/services/email-otp/email-otp';
 
   styleUrl: './auth.css'
 })
-
-
 export class Auths implements OnInit {
 
-  private auth = inject(Auth);
+  private readonly auth = inject(Auth);
 
-  private router = inject(Router);
+  private readonly router = inject(Router);
 
-  private route = inject(ActivatedRoute);
+  private readonly route = inject(ActivatedRoute);
 
-  private toastService = inject(ToastService);
-
-  private emailOtpService = inject(EmailOtpService);
+  private readonly toastService = inject(ToastService);
 
 
-  // Login / Register mode
+  // LOGIN / REGISTER MODE
+
   isLogin = signal(true);
 
-
-  // Login
   loginError = '';
 
-
-  // Register
   registrationError = '';
 
   isSubmitting = false;
@@ -75,11 +80,7 @@ export class Auths implements OnInit {
     ]),
 
     password: new FormControl('', [
-      Validators.required,
-      Validators.minLength(8),
-      Validators.pattern(
-        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).+$/
-      )
+      Validators.required
     ])
 
   });
@@ -110,7 +111,7 @@ export class Auths implements OnInit {
 
     password: new FormControl('', [
       Validators.required,
-      Validators.minLength(8),
+      Validators.minLength(15),
       Validators.pattern(
         /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).+$/
       )
@@ -124,12 +125,14 @@ export class Auths implements OnInit {
 
 
   // =========================
-  // INIT
+  // INITIALIZATION
   // =========================
 
   ngOnInit(): void {
 
-    // Check whether current route is login or register
+    // Remove legacy registration data
+    sessionStorage.removeItem('pendingRegistration');
+
     this.route.data.subscribe(data => {
 
       const mode = data['mode'];
@@ -139,7 +142,6 @@ export class Auths implements OnInit {
     });
 
 
-    // Login animation
     setTimeout(() => {
 
       this.animationStarted = true;
@@ -155,6 +157,10 @@ export class Auths implements OnInit {
 
   submitLogin(): void {
 
+    if (this.isSubmitting) {
+      return;
+    }
+
     this.loginError = '';
 
 
@@ -163,6 +169,7 @@ export class Auths implements OnInit {
       this.loginForm.markAllAsTouched();
 
       return;
+
     }
 
 
@@ -171,7 +178,6 @@ export class Auths implements OnInit {
         .trim()
         .toLowerCase();
 
-
     const password =
       this.loginForm.controls.password.value!;
 
@@ -179,86 +185,37 @@ export class Auths implements OnInit {
     this.isSubmitting = true;
 
 
-    this.auth.login(
-      email,
-      password
-    ).subscribe({
+    this.auth.login(email, password).pipe(
 
-      next: (users) => {
-
-        // No matching user
-        if (users.length === 0) {
-
-          this.isSubmitting = false;
-
-          this.loginError =
-            'Invalid email or password.';
-
-          return;
-        }
-
-
-        const loggedInUser = users[0];
-
-
-        // Check active account
-        if (!loggedInUser.active) {
-
-          this.isSubmitting = false;
-
-          this.loginError =
-            'Your account has been deactivated. Please contact the administrator.';
-
-          return;
-        }
-
-
-        // Check user ID
-        if (!loggedInUser.id) {
-
-          this.isSubmitting = false;
-
-          this.loginError =
-            'Unable to sign in. User information is incomplete.';
-
-          return;
-        }
-
-
-        // Save user
-        this.auth.setUser(
-          loggedInUser
-        );
-
+      finalize(() => {
 
         this.isSubmitting = false;
 
+      })
+
+    ).subscribe({
+
+      next: response => {
+
+        this.loginForm.reset();
 
         this.toastService.success(
           'Login successful'
         );
 
 
-        // Admin
-        if (loggedInUser.role === 'admin') {
+        if (response.user.role === 'Admin') {
 
           this.router.navigate(
             ['/admin'],
-            {
-              replaceUrl: true
-            }
+            { replaceUrl: true }
           );
 
-        }
-
-        // User
-        else {
+        } else {
 
           this.router.navigate(
             ['/home'],
-            {
-              replaceUrl: true
-            }
+            { replaceUrl: true }
           );
 
         }
@@ -266,12 +223,37 @@ export class Auths implements OnInit {
       },
 
 
-      error: () => {
+      error: (error: HttpErrorResponse) => {
 
-        this.isSubmitting = false;
+        const message = error.error?.message;
 
-        this.loginError =
-          'Something went wrong. Please try again later.';
+
+        // EMAIL NOT VERIFIED
+
+        if (
+          error.status === 403 &&
+          message ===
+          'Please verify your email before logging in.'
+        ) {
+
+          sessionStorage.setItem(
+            'pendingVerificationEmail',
+            email
+          );
+
+          this.loginForm.controls.password.reset();
+
+          this.router.navigate(['/verify-otp']);
+
+          return;
+
+        }
+
+
+        this.loginError = this.getErrorMessage(
+          error,
+          'Unable to sign in. Please try again.'
+        );
 
       }
 
@@ -286,26 +268,31 @@ export class Auths implements OnInit {
 
   submitRegister(): void {
 
+    if (this.isSubmitting) {
+      return;
+    }
+
     this.registrationError = '';
 
 
-    // Form validation
     if (this.registerForm.invalid) {
 
       this.registerForm.markAllAsTouched();
 
       return;
+
     }
 
 
     const password =
-      this.registerForm.controls.password.value;
+      this.registerForm.controls.password.value!;
 
     const confirmPassword =
-      this.registerForm.controls.confirmPassword.value;
+      this.registerForm.controls.confirmPassword.value!;
 
 
-    // Password confirmation
+    // PASSWORD CONFIRMATION
+
     if (password !== confirmPassword) {
 
       this.registerForm.controls.confirmPassword.setErrors({
@@ -315,11 +302,25 @@ export class Auths implements OnInit {
       this.registerForm.controls.confirmPassword.markAsTouched();
 
       return;
+
     }
 
 
-    // Create temporary user data
-    const user = {
+    // BCRYPT PASSWORD BYTE LIMIT
+
+    if (new TextEncoder().encode(password).length > 72) {
+
+      this.registrationError =
+        'Password must not exceed 72 UTF-8 bytes.';
+
+      return;
+
+    }
+
+
+    // BACKEND REGISTRATION REQUEST
+
+    const request: RegisterRequest = {
 
       name:
         this.registerForm.controls.name.value!
@@ -333,12 +334,9 @@ export class Auths implements OnInit {
       phone:
         this.registerForm.controls.phone.value!,
 
-      password:
-        password!,
+      password,
 
-      role: 'user' as const,
-
-      active: true
+      confirmPassword
 
     };
 
@@ -346,74 +344,109 @@ export class Auths implements OnInit {
     this.isSubmitting = true;
 
 
-    // Generate 6-digit OTP
-    const otp =
-      this.emailOtpService.generateOtp();
+    this.auth.register(request).pipe(
 
-
-    // Save OTP for 60 seconds
-    this.emailOtpService.saveOtp(
-      otp
-    );
-
-
-    // Save registration data temporarily
-    sessionStorage.setItem(
-      'pendingRegistration',
-      JSON.stringify(user)
-    );
-
-
-    // Send OTP to user's email
-    this.emailOtpService
-      .sendOtp(
-        user.name,
-        user.email,
-        otp
-      )
-
-      .then(() => {
+      finalize(() => {
 
         this.isSubmitting = false;
-
-
-        this.toastService.success(
-          'OTP sent to your email'
-        );
-
-
-        // Go to separate OTP page
-        this.router.navigate(
-          ['/verify-otp']
-        );
 
       })
 
-      .catch((error) => {
+    ).subscribe({
 
-        this.isSubmitting = false;
+      next: response => {
 
+        // Store only email for OTP verification
 
-        console.error(
-          'OTP sending failed:',
-          error
+        sessionStorage.setItem(
+          'pendingVerificationEmail',
+          request.email
         );
 
 
-        // Remove temporary OTP
-        this.emailOtpService.clearOtp();
+        this.registerForm.reset();
 
 
-        // Remove temporary registration
-        sessionStorage.removeItem(
-          'pendingRegistration'
+        this.toastService.success(
+          response.message
         );
 
+
+        this.router.navigate(['/verify-otp']);
+
+      },
+
+
+      error: (error: HttpErrorResponse) => {
 
         this.registrationError =
-          'Unable to send OTP. Please try again later.';
+          this.getErrorMessage(
+            error,
+            'Registration failed. Please try again.'
+          );
 
-      });
+      }
+
+    });
+
+  }
+
+
+  // =========================
+  // COMMON ERROR HANDLING
+  // =========================
+
+  private getErrorMessage(
+    error: HttpErrorResponse,
+    fallback: string
+  ): string {
+
+    if (error.status === 0) {
+
+      return 'Unable to connect to the server.';
+
+    }
+
+
+    if (error.status === 429) {
+
+      return 'Too many requests. Please try again later.';
+
+    }
+
+
+    if (
+      Array.isArray(error.error?.errors) &&
+      error.error.errors.length > 0
+    ) {
+
+      const validationMessage = error.error.errors
+        .map((item: { error?: string }) => item.error)
+        .filter(Boolean)
+        .join(' ');
+
+      if (validationMessage) {
+        return validationMessage;
+      }
+
+    }
+
+
+    if (typeof error.error?.message === 'string') {
+
+      return error.error.message;
+
+    }
+
+
+    if (error.status === 401) {
+
+      return 'Invalid email or password.';
+
+    }
+
+
+    return fallback;
 
   }
 

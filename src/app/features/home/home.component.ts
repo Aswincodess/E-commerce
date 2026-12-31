@@ -244,8 +244,8 @@ export class Home implements OnInit, OnDestroy {
   }
 
   toggleWishlist(
-    productId: number,
-    wishlistIds: number[]
+    productId: string | number,
+    wishlistIds: (string | number)[]
   ): void {
 
     // User must be logged in

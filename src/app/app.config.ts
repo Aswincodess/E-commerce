@@ -3,61 +3,38 @@ import {
   provideBrowserGlobalErrorListeners
 } from '@angular/core';
 
-import {
-  provideRouter
-} from '@angular/router';
+import { provideRouter } from '@angular/router';
 
 import { routes } from './app.routes';
 
-import {
-  provideStore
-} from '@ngrx/store';
+import { provideStore } from '@ngrx/store';
+
+import { provideEffects } from '@ngrx/effects';
 
 import {
-  provideEffects
-} from '@ngrx/effects';
-
-import {
-  provideHttpClient
+  provideHttpClient,
+  withInterceptors
 } from '@angular/common/http';
 
-import {
-  productsReducer
-} from './store/products/products.reducer';
+import { productsReducer } from './store/products/products.reducer';
 
-import {
-  ProductsEffects
-} from './store/products/products.effects';
+import { ProductsEffects } from './store/products/products.effects';
 
-import {
-  cartReducer
-} from './store/carts/cart.reducers';
+import { cartReducer } from './store/carts/cart.reducers';
 
-import {
-  CartEffects
-} from './store/carts/cart.effects';
+import { CartEffects } from './store/carts/cart.effects';
 
-import {
-  WishlistEffects
-} from './store/wishlists/wishlists.effects';
+import { WishlistEffects } from './store/wishlists/wishlists.effects';
 
-import {
-  wishlistReducer
-} from './store/wishlists/wishlists.reducers';
+import { wishlistReducer } from './store/wishlists/wishlists.reducers';
 
-import {
-  OrderEffects
-} from './store/orders/orders.effects';
 
-import {
-  orderReducer
-} from './store/orders/orders.reducers';
 
 import {
   provideCharts,
   withDefaultRegisterables
 } from 'ng2-charts';
-
+import { authInterceptor } from './core/interceptor/auth.interceptor';
 
 export const appConfig: ApplicationConfig = {
 
@@ -67,9 +44,7 @@ export const appConfig: ApplicationConfig = {
 
     provideRouter(routes),
 
-    provideCharts(
-      withDefaultRegisterables()
-    ),
+    provideCharts(withDefaultRegisterables()),
 
     provideStore({
 
@@ -77,13 +52,15 @@ export const appConfig: ApplicationConfig = {
 
       cart: cartReducer,
 
-      wishlist: wishlistReducer,
-
-      orders: orderReducer
+      wishlist: wishlistReducer
 
     }),
 
-    provideHttpClient(),
+    provideHttpClient(
+      withInterceptors([
+        authInterceptor
+      ])
+    ),
 
     provideEffects(
 
@@ -91,9 +68,7 @@ export const appConfig: ApplicationConfig = {
 
       CartEffects,
 
-      WishlistEffects,
-
-      OrderEffects
+      WishlistEffects
 
     )
 

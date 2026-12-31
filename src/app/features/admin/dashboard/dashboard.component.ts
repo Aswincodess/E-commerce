@@ -1,3 +1,15 @@
+import { DestroyRef } from '@angular/core';
+
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
+import { finalize, Subscription } from 'rxjs';
+
+import {
+  DashboardOrder,
+  DashboardProduct,
+  RevenuePeriod,
+  SalesResponse
+} from '../../../core/models/dashboard.model';
 import {
   ChangeDetectorRef,
   Component,
@@ -10,10 +22,6 @@ import {
 } from '@angular/common';
 
 import { DashboardService } from '../../../core/services/dashboard/dashboard';
-
-import { User } from '../../../core/models/user.model';
-import { products } from '../../../core/models/product.model';
-import { Order } from '../../../core/models/order.model';
 
 import {
   ChartConfiguration,
@@ -46,11 +54,8 @@ export class DashboardComponent {
   // DATA
   // ==============================
 
-  users: User[] = [];
 
-  products: products[] = [];
 
-  orders: Order[] = [];
 
 
   // ==============================
@@ -243,7 +248,7 @@ export class DashboardComponent {
 
     datasets: [
       {
-        label: 'Products Sold',
+        label: 'Products',
 
         data: [],
 
@@ -286,29 +291,41 @@ export class DashboardComponent {
   // RECENT ORDERS
   // ==============================
 
-  recentOrders: Order[] = [];
 
+  private readonly destroyRef = inject(DestroyRef);
 
-  // ==============================
-  // LOW STOCK PRODUCTS
-  // ==============================
+  private salesSubscription?: Subscription;
 
-  lowStockProducts: products[] = [];
+  revenueLoading = false;
 
+  revenueError = '';
 
-  // ==============================
-  // TOP SELLING PRODUCTS
-  // ==============================
+  lowStockCount = 0;
 
-  topSellingProducts: {
-    product: products;
-    quantity: number;
+  recentOrders: (
+    DashboardOrder & {
+      id: string;
+      total: number;
+      statusLabel: string;
+    }
+  )[] = [];
+
+  lowStockProducts: {
+
+    id: string;
+    name: string;
+    stock: number;
+    price: number;
+
   }[] = [];
 
+  topSellingProducts: {
 
-  // ==============================
-  // INITIALIZE
-  // ==============================
+    product: DashboardProduct;
+    quantity: number;
+
+  }[] = [];
+
 
   ngOnInit(): void {
 
@@ -317,375 +334,218 @@ export class DashboardComponent {
   }
 
 
-  // ==============================
-  // LOAD DASHBOARD DATA
-  // ==============================
-
   loadDashboard(): void {
 
     this.loading = true;
 
     this.error = '';
 
+    this.revenueError = '';
 
-    this.dashboardService
-      .getDashboardData()
-      .subscribe({
+    this.revenuePeriod = 'day';
 
-        next: (data) => {
+    this.salesSubscription?.unsubscribe();
 
-          console.log(
-            'DASHBOARD DATA:',
-            data
-          );
+    this.dashboardService.getDashboardData().pipe(
 
+      takeUntilDestroyed(this.destroyRef),
 
-          this.users = data.users;
+      finalize(() => {
 
-          this.products = data.products;
+        this.loading = false;
 
-          this.orders = data.orders;
+        this.cdr.markForCheck();
 
+      })
 
-          // ==============================
-          // TOP SELLING PRODUCTS
-          // ==============================
+    ).subscribe({
 
-          const productSales: {
-            [productId: string]: number
-          } = {};
+      next: data => {
 
+        this.totalUsers =
+          data.customers.totalCustomers;
 
-          this.orders
-            .filter(
-              order =>
-                order.status !== 'cancelled'
-            )
-            .forEach(order => {
+        this.totalProducts =
+          data.products.activeProducts;
 
-              order.items.forEach(item => {
+        this.totalOrders =
+          data.orders.totalOrders;
 
-                const productId =
-                  String(item.productId);
+        this.totalRevenue =
+          data.revenue.netRevenue;
 
+        this.lowStockCount =
+          data.products.lowStockProducts;
 
-                if (!productSales[productId]) {
+        this.lowStockProducts =
+          data.products.lowStockItems.map(item => ({
 
-                  productSales[productId] = 0;
+            id: item.productId,
 
-                }
+            name: item.name,
 
+            stock: item.stock,
 
-                productSales[productId] +=
-                  item.quantity;
+            price: item.price
 
-              });
+          }));
 
-            });
+        this.topSellingProducts =
+          data.bestSelling;
 
+        this.recentOrders =
+          data.recentOrders.items.map(order => ({
 
-          this.topSellingProducts =
-            Object.entries(productSales)
-              .map(
-                ([productId, quantity]) => {
+            ...order,
 
-                  const product =
-                    this.products.find(
-                      product =>
-                        String(product.id) ===
-                        productId
-                    );
+            id: order.orderId,
 
+            total: order.totalAmount,
 
-                  return product
-                    ? {
-                      product,
-                      quantity
-                    }
-                    : null;
+            statusLabel: order.status.replace(
+              /([a-z])([A-Z])/g,
+              '$1 $2'
+            ),
 
-                }
-              )
-              .filter(
-                item => item !== null
-              ) as {
-                product: products;
-                quantity: number;
-              }[];
+            status: order.status.toLowerCase()
+
+          }));
 
 
-          this.topSellingProducts.sort(
-            (a, b) =>
-              b.quantity - a.quantity
-          );
+        // ORDER STATUS CHART
 
+        const stats = data.orders;
 
-          this.topSellingProducts =
-            this.topSellingProducts.slice(0, 5);
+        this.orderStatusChartData = {
 
+          labels: [
+            'Pending',
+            'Confirmed',
+            'Delivered',
+            'Cancelled',
+            'Processing',
+            'Shipped',
+            'Cancellation Pending'
+          ],
 
-          // ==============================
-          // SUMMARY CARDS
-          // ==============================
+          datasets: [{
 
-          this.totalUsers =
-            this.users.length;
+            ...this.orderStatusChartData.datasets[0],
 
-
-          this.totalProducts =
-            this.products.filter(
-              product =>
-                !product.isDeleted
-            ).length;
-
-
-          this.totalOrders =
-            this.orders.length;
-
-
-          this.totalRevenue =
-            this.orders
-              .filter(
-                order =>
-                  order.status !== 'cancelled'
-              )
-              .reduce(
-                (total, order) =>
-                  total + order.total,
-                0
-              );
-
-
-          // ==============================
-          // REVENUE CHART
-          // ==============================
-
-          this.updateRevenueChart();
-
-
-          // ==============================
-          // ORDER STATUS
-          // ==============================
-
-          const pendingOrders =
-            this.orders.filter(
-              order =>
-                order.status === 'pending'
-            ).length;
-
-
-          const confirmedOrders =
-            this.orders.filter(
-              order =>
-                order.status === 'confirmed'
-            ).length;
-
-
-          const deliveredOrders =
-            this.orders.filter(
-              order =>
-                order.status === 'delivered'
-            ).length;
-
-
-          const cancelledOrders =
-            this.orders.filter(
-              order =>
-                order.status === 'cancelled'
-            ).length;
-
-
-          this.orderStatusChartData = {
-
-            labels: [
-              'Pending',
-              'Confirmed',
-              'Delivered',
-              'Cancelled'
+            data: [
+              stats.pendingInventory + stats.pendingPayment,
+              stats.confirmed,
+              stats.delivered,
+              stats.cancelled,
+              stats.processing,
+              stats.shipped,
+              stats.cancellationPending
             ],
 
-            datasets: [
-              {
-                label: 'Orders',
-
-                data: [
-                  pendingOrders,
-                  confirmedOrders,
-                  deliveredOrders,
-                  cancelledOrders
-                ],
-
-                backgroundColor: [
-                  '#D4552B',
-                  '#4F6D7A',
-                  '#3F7D58',
-                  '#B94A48'
-                ],
-
-                borderRadius: 6
-              }
+            backgroundColor: [
+              '#D4552B',
+              '#4F6D7A',
+              '#3F7D58',
+              '#B94A48',
+              '#8A6D5A',
+              '#5B7C99',
+              '#C58B39'
             ]
 
-          };
+          }]
+
+        };
 
 
-          // ==============================
-          // PRODUCT CATEGORY CHART
-          // ==============================
+                // INVENTORY OVERVIEW CHART
 
-          const categoryCounts: {
-            [category: string]: number
-          } = {};
+        this.productCategoryChartData = {
 
+          labels: [
+            'Healthy Stock',
+            'Low Stock',
+            'Out of Stock'
+          ],
 
-          const nonCancelledOrders =
-            this.orders.filter(
-              order =>
-                order.status !== 'cancelled'
-            );
+          datasets: [{
 
+            ...this.productCategoryChartData.datasets[0],
 
-          nonCancelledOrders.forEach(
-            order => {
+            data: [
+              data.products.inStockProducts -
+                data.products.lowStockProducts,
 
-              order.items.forEach(
-                item => {
+              data.products.lowStockProducts,
 
-                  const product =
-                    this.products.find(
-                      product =>
-                        String(product.id) ===
-                        String(item.productId)
-                    );
-
-
-                  if (!product) {
-                    return;
-                  }
-
-
-                  const category =
-                    product.category;
-
-
-                  if (!categoryCounts[category]) {
-
-                    categoryCounts[category] = 0;
-
-                  }
-
-
-                  categoryCounts[category] +=
-                    item.quantity;
-
-                }
-              );
-
-            }
-          );
-
-
-          const categoryLabels =
-            Object.keys(
-              categoryCounts
-            );
-
-
-          const categoryData =
-            Object.values(
-              categoryCounts
-            );
-
-
-          this.productCategoryChartData = {
-
-            labels: categoryLabels,
-
-            datasets: [
-              {
-                label: 'Products Sold',
-
-                data: categoryData,
-
-                backgroundColor: [
-                  '#D4552B',
-                  '#4F6D7A',
-                  '#3F7D58',
-                  '#8A6D5A',
-                  '#7B61A8',
-                  '#C58B39',
-                  '#5B7C99',
-                  '#A65D5D'
-                ],
-
-                borderWidth: 2
-              }
+              data.products.outOfStockProducts
             ]
 
-          };
+          }]
+
+        };
 
 
-          // ==============================
-          // RECENT ORDERS
-          // ==============================
 
-          this.recentOrders =
-            [...this.orders]
-              .sort(
-                (a, b) =>
-                  new Date(
-                    b.createdAt
-                  ).getTime() -
-                  new Date(
-                    a.createdAt
-                  ).getTime()
-              )
-              .slice(0, 5);
+        // REVENUE CHART
 
+        this.applyRevenueData(
+          data.sales,
+          'day'
+        );
 
-          // ==============================
-          // LOW STOCK PRODUCTS
-          // ==============================
+      },
 
-          this.lowStockProducts =
-            this.products
-              .filter(
-                product =>
-                  !product.isDeleted &&
-                  product.stock <= 5
-              )
-              .sort(
-                (a, b) =>
-                  a.stock - b.stock
-              );
+      error: () => {
+
+        this.error =
+          'Unable to load dashboard data. Please try again.';
+
+      }
+
+    });
+
+  }
 
 
-          // ==============================
-          // FINISHED
-          // ==============================
+  setRevenuePeriod(period: RevenuePeriod): void {
 
-          this.loading = false;
+    if (
+      this.loading ||
+      this.revenueLoading ||
+      period === this.revenuePeriod
+    ) return;
 
-          this.cdr.detectChanges();
+    this.revenueLoading = true;
+
+    this.revenueError = '';
+
+    this.salesSubscription =
+      this.dashboardService.getSales(period).pipe(
+
+        takeUntilDestroyed(this.destroyRef),
+
+        finalize(() => {
+
+          this.revenueLoading = false;
+
+          this.cdr.markForCheck();
+
+        })
+
+      ).subscribe({
+
+        next: response => {
+
+          this.applyRevenueData(response, period);
+
+          this.revenuePeriod = period;
 
         },
 
+        error: () => {
 
-        error: (error) => {
-
-          console.error(
-            'DASHBOARD ERROR:',
-            error
-          );
-
-
-          this.error =
-            'Failed to load dashboard data';
-
-
-          this.loading = false;
-
-          this.cdr.detectChanges();
+          this.revenueError =
+            'Unable to load revenue analytics. Please retry.';
 
         }
 
@@ -694,486 +554,76 @@ export class DashboardComponent {
   }
 
 
-  // ==============================
-  // CHANGE REVENUE PERIOD
-  // ==============================
-
-  setRevenuePeriod(
-    period: 'day' | 'week' | 'month'
+  private applyRevenueData(
+    response: SalesResponse,
+    period: RevenuePeriod
   ): void {
 
-    this.revenuePeriod = period;
+    const totals = new Map<string, number>();
 
-    this.updateRevenueChart();
+    for (const item of response.items) {
 
-  }
+      let key = item.period;
 
+      if (period === 'week') {
 
-  // ==============================
-  // UPDATE REVENUE CHART
-  // ==============================
-
-  updateRevenueChart(): void {
-
-    const validOrders =
-      this.orders.filter(
-        order =>
-          order.status !== 'cancelled'
-      );
-
-
-    // ==============================
-    // NO REVENUE DATA
-    // ==============================
-
-    if (validOrders.length === 0) {
-
-      this.revenueChartData = {
-
-        labels: [],
-
-        datasets: [
-          {
-            label: 'Revenue',
-
-            data: [],
-
-            tension: 0.3,
-
-            fill: true
-          }
-        ]
-
-      };
-
-      return;
-
-    }
-
-
-    // ==============================
-    // DAY
-    // ==============================
-
-    if (
-      this.revenuePeriod === 'day'
-    ) {
-
-      const dailyRevenue =
-        new Map<string, number>();
-
-
-      validOrders.forEach(
-        order => {
-
-          const date =
-            new Date(
-              order.createdAt
-            );
-
-
-          const year =
-            date.getFullYear();
-
-
-          const month =
-            String(
-              date.getMonth() + 1
-            ).padStart(
-              2,
-              '0'
-            );
-
-
-          const day =
-            String(
-              date.getDate()
-            ).padStart(
-              2,
-              '0'
-            );
-
-
-          const key =
-            `${year}-${month}-${day}`;
-
-
-          const current =
-            dailyRevenue.get(
-              key
-            ) || 0;
-
-
-          dailyRevenue.set(
-            key,
-            current + order.total
-          );
-
-        }
-      );
-
-
-      const sortedData =
-        Array.from(
-          dailyRevenue.entries()
-        ).sort(
-          (a, b) =>
-            a[0].localeCompare(
-              b[0]
-            )
+        const date = new Date(
+          item.period.slice(0, 10) + 'T00:00:00Z'
         );
 
+        const day = date.getUTCDay();
 
-      this.revenueChartData = {
-
-        labels: sortedData.map(
-          ([key]) => {
-
-            const date =
-              new Date(
-                `${key}T00:00:00`
-              );
-
-
-            return date.toLocaleDateString(
-              'en-IN',
-              {
-                day: 'numeric',
-                month: 'short'
-              }
-            );
-
-          }
-        ),
-
-        datasets: [
-          {
-            label: 'Revenue',
-
-            data: sortedData.map(
-              ([, total]) =>
-                total
-            ),
-
-            tension: 0.3,
-
-            fill: true
-          }
-        ]
-
-      };
-
-
-      return;
-
-    }
-
-
-    // ==============================
-    // WEEK
-    // ==============================
-
-    if (
-      this.revenuePeriod === 'week'
-    ) {
-
-      const weeklyRevenue =
-        new Map<string, number>();
-
-
-      validOrders.forEach(
-        order => {
-
-          const date =
-            new Date(
-              order.createdAt
-            );
-
-
-          const weekStart =
-            this.getWeekStart(
-              date
-            );
-
-
-          const year =
-            weekStart.getFullYear();
-
-
-          const month =
-            String(
-              weekStart.getMonth() + 1
-            ).padStart(
-              2,
-              '0'
-            );
-
-
-          const day =
-            String(
-              weekStart.getDate()
-            ).padStart(
-              2,
-              '0'
-            );
-
-
-          const key =
-            `${year}-${month}-${day}`;
-
-
-          const current =
-            weeklyRevenue.get(
-              key
-            ) || 0;
-
-
-          weeklyRevenue.set(
-            key,
-            current + order.total
-          );
-
-        }
-      );
-
-
-      const sortedData =
-        Array.from(
-          weeklyRevenue.entries()
-        ).sort(
-          (a, b) =>
-            a[0].localeCompare(
-              b[0]
-            )
+        date.setUTCDate(
+          date.getUTCDate() - ((day + 6) % 7)
         );
 
-
-      this.revenueChartData = {
-
-        labels: sortedData.map(
-          ([key]) => {
-
-            const start =
-              new Date(
-                `${key}T00:00:00`
-              );
-
-
-            const end =
-              new Date(start);
-
-
-            end.setDate(
-              start.getDate() + 6
-            );
-
-
-            const startLabel =
-              start.toLocaleDateString(
-                'en-IN',
-                {
-                  day: 'numeric',
-                  month: 'short'
-                }
-              );
-
-
-            const endLabel =
-              end.toLocaleDateString(
-                'en-IN',
-                {
-                  day: 'numeric',
-                  month: 'short'
-                }
-              );
-
-
-            return `${startLabel} - ${endLabel}`;
-
-          }
-        ),
-
-        datasets: [
-          {
-            label: 'Revenue',
-
-            data: sortedData.map(
-              ([, total]) =>
-                total
-            ),
-
-            tension: 0.3,
-
-            fill: true
-          }
-        ]
-
-      };
-
-
-      return;
-
-    }
-
-
-    // ==============================
-    // MONTH
-    // ==============================
-
-    const monthlyRevenue =
-      new Map<string, number>();
-
-
-    validOrders.forEach(
-      order => {
-
-        const date =
-          new Date(
-            order.createdAt
-          );
-
-
-        const year =
-          date.getFullYear();
-
-
-        const month =
-          String(
-            date.getMonth() + 1
-          ).padStart(
-            2,
-            '0'
-          );
-
-
-        const key =
-          `${year}-${month}`;
-
-
-        const current =
-          monthlyRevenue.get(
-            key
-          ) || 0;
-
-
-        monthlyRevenue.set(
-          key,
-          current + order.total
-        );
+        key = date.toISOString().slice(0, 10);
 
       }
-    );
 
-
-    const sortedData =
-      Array.from(
-        monthlyRevenue.entries()
-      ).sort(
-        (a, b) =>
-          a[0].localeCompare(
-            b[0]
-          )
+      totals.set(
+        key,
+        (totals.get(key) ?? 0) + item.netRevenue
       );
 
+    }
+
+    const rows = [...totals.entries()].sort(
+      (a, b) => a[0].localeCompare(b[0])
+    );
 
     this.revenueChartData = {
 
-      labels: sortedData.map(
-        ([key]) => {
+      labels: rows.map(([key]) =>
 
-          const [
-            year,
-            month
-          ] = key.split('-');
+        period === 'week'
+          ? `Week of ${key}`
+          : key
 
-
-          const date =
-            new Date(
-              Number(year),
-              Number(month) - 1,
-              1
-            );
-
-
-          return date.toLocaleDateString(
-            'en-IN',
-            {
-              month: 'short',
-              year: 'numeric'
-            }
-          );
-
-        }
       ),
 
-      datasets: [
-        {
-          label: 'Revenue',
+      datasets: [{
 
-          data: sortedData.map(
-            ([, total]) =>
-              total
-          ),
+        ...this.revenueChartData.datasets[0],
 
-          tension: 0.3,
+        label: 'Net Revenue',
 
-          fill: true
-        }
-      ]
+        data: rows.map(([, amount]) => amount)
+
+      }]
 
     };
 
   }
 
 
-  // ==============================
-  // GET MONDAY OF THE WEEK
-  // ==============================
+  getProductImage(
+    product: DashboardProduct
+  ): string | null {
 
-  private getWeekStart(
-    date: Date
-  ): Date {
-
-    const result =
-      new Date(date);
-
-
-    result.setHours(
-      0,
-      0,
-      0,
-      0
+    return this.dashboardService.resolveImageUrl(
+      product.imageUrl
     );
-
-
-    const day =
-      result.getDay();
-
-
-    const difference =
-      day === 0
-        ? -6
-        : 1 - day;
-
-
-    result.setDate(
-      result.getDate() + difference
-    );
-
-
-    return result;
-
-  }
-
-  getProductImage(product: products): string {
-
-    if (Array.isArray(product.image)) {
-
-      return product.image[0];
-
-    }
-
-    return product.image;
 
   }
 

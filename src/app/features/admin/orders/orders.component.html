@@ -26,7 +26,7 @@
             <div>
                 <p class="text-xs text-gray-400">Total orders</p>
                 <p class="text-lg font-bold text-[#1C1C1C]">
-                    {{ orders().length }}
+                    {{ totalOrders() === null ? '-' : totalOrders() }}
                 </p>
             </div>
         </div>
@@ -56,7 +56,7 @@
     }
 
     <!-- EMPTY STORE -->
-    @else if (!error() && orders().length === 0) {
+    @else if (!error() && orders().length === 0 && paymentFilter() === 'all' && statusFilter() === 'all' && !searchTerm()) {
     <div
         class="flex min-h-[380px] flex-col items-center justify-center rounded-3xl border border-black/[0.04] bg-white px-6 text-center shadow-sm">
         <div class="flex h-20 w-20 items-center justify-center rounded-3xl bg-[#FCE8DC] text-[#D4552B]">
@@ -86,7 +86,7 @@
                 <div>
                     <p class="text-sm text-white/60">Total Orders</p>
                     <h2 class="mt-3 text-3xl font-bold tracking-tight">
-                        {{ orders().length }}
+                        {{ totalOrders() === null ? '-' : totalOrders() }}
                     </h2>
                 </div>
 
@@ -109,7 +109,7 @@
                 <div>
                     <p class="text-sm text-gray-500">Matching Orders</p>
                     <h2 class="mt-3 text-3xl font-bold tracking-tight text-[#1C1C1C]">
-                        {{ filteredOrders().length }}
+                        {{ totalCount() }}
                     </h2>
                 </div>
 
@@ -130,13 +130,7 @@
                 <div>
                     <p class="text-sm text-gray-500">Payment Filter</p>
                     <h2 class="mt-3 text-xl font-bold tracking-tight text-[#1C1C1C]">
-                        @if (paymentFilter() === 'all') {
-                        All Payments
-                        } @else if (paymentFilter() === 'COD') {
-                        Cash on Delivery
-                        } @else {
-                        {{ paymentFilter() }}
-                        }
+                        {{ paymentFilter() === 'all' ? 'All Payments' : paymentFilter() }}
                     </h2>
                 </div>
 
@@ -146,7 +140,7 @@
             </div>
 
             <p class="mt-5 text-xs text-gray-400">
-                Selected payment method
+                Selected payment status
             </p>
         </div>
 
@@ -191,16 +185,45 @@
             </div>
 
             <span class="w-fit rounded-full bg-[#F7F3EC] px-3 py-1.5 text-xs font-semibold text-gray-600">
-                {{ filteredOrders().length }} results
+                {{ totalCount() }} results
             </span>
         </div>
 
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 
-            <!-- PAYMENT METHOD -->
+            <div class="md:col-span-2">
+
+    <label class="mb-2 block text-xs font-semibold text-gray-600">
+        Search Orders
+    </label>
+
+    <div class="flex gap-3">
+
+        <input
+            [value]="searchTerm()"
+            (input)="searchTerm.set($any($event.target).value)"
+            (keyup.enter)="loadOrders(1)"
+            maxlength="100"
+            placeholder="Order ID or customer"
+            class="w-full rounded-xl border border-gray-200 bg-[#FCFBF9] px-4 py-3 text-sm">
+
+        <button
+            (click)="loadOrders(1)"
+            [disabled]="loading() || updatingOrderId() !== null"
+            class="rounded-xl bg-[#D4552B] px-5 py-3 text-sm font-semibold text-white">
+
+            Search
+
+        </button>
+
+    </div>
+
+</div>
+
+<!-- PAYMENT METHOD -->
             <div>
                 <label for="paymentFilter" class="mb-2 block text-xs font-semibold text-gray-600">
-                    Payment Method
+                    Payment Status
                 </label>
 
                 <div class="relative">
@@ -212,10 +235,12 @@
                         class="w-full appearance-none rounded-xl border border-gray-200 bg-[#FCFBF9] py-3 pl-11 pr-10 text-sm text-gray-700 outline-none transition focus:border-[#D4552B] focus:ring-4 focus:ring-[#D4552B]/10">
 
                         <option value="all">All Payments</option>
-                        <option value="COD">Cash on Delivery</option>
-                        <option value="UPI">UPI</option>
-                        <option value="CARD">Card</option>
-                    </select>
+<option value="Pending">Pending</option>
+<option value="Authorized">Authorized</option>
+<option value="Captured">Captured</option>
+<option value="Failed">Failed</option>
+<option value="Refunded">Refunded</option>
+</select>
 
                     <i
                         class="ti ti-chevron-down pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
@@ -237,11 +262,15 @@
                         class="w-full appearance-none rounded-xl border border-gray-200 bg-[#FCFBF9] py-3 pl-11 pr-10 text-sm text-gray-700 outline-none transition focus:border-[#D4552B] focus:ring-4 focus:ring-[#D4552B]/10">
 
                         <option value="all">All Statuses</option>
-                        <option value="pending">Pending</option>
-                        <option value="confirmed">Confirmed</option>
-                        <option value="delivered">Delivered</option>
-                        <option value="cancelled">Cancelled</option>
-                    </select>
+<option value="PendingInventory">Pending Inventory</option>
+<option value="PendingPayment">Pending Payment</option>
+<option value="Confirmed">Confirmed</option>
+<option value="Processing">Processing</option>
+<option value="Shipped">Shipped</option>
+<option value="Delivered">Delivered</option>
+<option value="CancellationPending">Cancellation Pending</option>
+<option value="Cancelled">Cancelled</option>
+</select>
 
                     <i
                         class="ti ti-chevron-down pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
@@ -263,7 +292,7 @@
         </h2>
 
         <p class="mt-2 max-w-sm text-sm leading-6 text-gray-500">
-            No orders match the selected payment method and status. Try changing your filters.
+            No orders match the selected payment status and status. Try changing your filters.
         </p>
     </div>
     }
@@ -333,7 +362,7 @@
 
                 <tbody class="divide-y divide-black/[0.04]">
 
-                    @for (order of orderPagination.paginatedItems(); track order.id) {
+                    @for (order of orders(); track order.orderId) {
                     <tr class="transition duration-150 hover:bg-[#FCFAF7]">
 
                         <!-- ORDER ID -->
@@ -346,7 +375,7 @@
 
                                 <div>
                                     <p class="font-bold text-[#1C1C1C]">
-                                        #{{ order.id }}
+                                        #{{ order.orderId }}
                                     </p>
 
                                     <p class="mt-1 text-[11px] text-gray-400">
@@ -379,7 +408,7 @@
                         <!-- TOTAL -->
                         <td class="px-6 py-5">
                             <p class="whitespace-nowrap font-bold text-[#1C1C1C]">
-                                ₹{{ order.total | number:'1.0-2' }}
+                                ₹{{ order.totalAmount | number:'1.0-2' }}
                             </p>
 
                             <p class="mt-1 text-[11px] text-gray-400">
@@ -388,94 +417,64 @@
                         </td>
 
                         <!-- PAYMENT -->
-                        <td class="px-6 py-5">
-                            <span
-                                class="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-black/[0.045] bg-[#FAF8F4] px-3 py-2 text-xs font-semibold text-gray-600">
-                                @if (order.paymentMethod === 'COD') {
-                                <i class="ti ti-wallet text-base text-[#D4552B]"></i>
-                                Cash on Delivery
-                                } @else if (order.paymentMethod === 'UPI') {
-                                <i class="ti ti-device-mobile text-base text-[#4F6D7A]"></i>
-                                UPI
-                                } @else if (order.paymentMethod === 'CARD') {
-                                <i class="ti ti-credit-card text-base text-[#4F6D7A]"></i>
-                                Card
-                                } @else {
-                                <i class="ti ti-credit-card text-base"></i>
-                                {{ order.paymentMethod }}
-                                }
-                            </span>
-                        </td>
 
-                        <!-- STATUS -->
-                        <td class="px-6 py-5">
+<td class="px-6 py-5">
 
-                            @if (order.status === 'pending') {
-                            <div class="flex flex-col items-start gap-2">
-                                <span
-                                    class="inline-flex items-center gap-2 rounded-full bg-[#FFF3E5] px-3 py-1.5 text-xs font-semibold text-[#A86619]">
-                                    <span class="h-1.5 w-1.5 rounded-full bg-[#C58B39]"></span>
-                                    Pending
-                                </span>
+    <span class="inline-flex items-center gap-2 rounded-lg border border-black/[0.045] bg-[#FAF8F4] px-3 py-2 text-xs font-semibold text-gray-600">
 
-                                <select [value]="order.status" [disabled]="updatingOrderId() === order.id"
-                                    (change)="changeOrderStatus(order.id, $any($event.target).value)"
-                                    aria-label="Update pending order status"
-                                    class="max-w-[155px] rounded-lg border border-gray-200 bg-white px-2.5 py-2 text-xs font-medium text-gray-600 outline-none transition focus:border-[#D4552B] disabled:cursor-not-allowed disabled:opacity-50">
+        <i class="ti ti-credit-card text-base"></i>
 
-                                    <option value="pending">Pending</option>
-                                    <option value="confirmed">Confirm</option>
-                                    <option value="cancelled">Cancel order</option>
-                                </select>
-                            </div>
-                            }
+        {{ order.paymentStatus }}
 
-                            @else if (order.status === 'confirmed') {
-                            <div class="flex flex-col items-start gap-2">
-                                <span
-                                    class="inline-flex items-center gap-2 rounded-full bg-[#EEF3F8] px-3 py-1.5 text-xs font-semibold text-[#456A94]">
-                                    <span class="h-1.5 w-1.5 rounded-full bg-[#648AB7]"></span>
-                                    Confirmed
-                                </span>
+    </span>
 
-                                <select [value]="order.status" [disabled]="updatingOrderId() === order.id"
-                                    (change)="changeOrderStatus(order.id, $any($event.target).value)"
-                                    aria-label="Update confirmed order status"
-                                    class="max-w-[155px] rounded-lg border border-gray-200 bg-white px-2.5 py-2 text-xs font-medium text-gray-600 outline-none transition focus:border-[#D4552B] disabled:cursor-not-allowed disabled:opacity-50">
+</td>
 
-                                    <option value="confirmed">Confirmed</option>
-                                    <option value="delivered">Mark delivered</option>
-                                    <option value="cancelled">Cancel order</option>
-                                </select>
-                            </div>
-                            }
+<!-- STATUS -->
 
-                            @else if (order.status === 'delivered') {
-                            <span
-                                class="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-[#EAF5ED] px-3 py-1.5 text-xs font-semibold text-[#34754B]">
-                                <i class="ti ti-check text-sm"></i>
-                                Delivered
-                            </span>
-                            }
+<td class="px-6 py-5">
 
-                            @else {
-                            <span
-                                class="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-[#FBECEC] px-3 py-1.5 text-xs font-semibold text-[#B94A48]">
-                                <i class="ti ti-x text-sm"></i>
-                                Cancelled
-                            </span>
-                            }
+    <div class="flex flex-col items-start gap-2">
 
-                            @if (updatingOrderId() === order.id) {
-                            <p class="mt-2 flex items-center gap-1.5 text-[11px] font-medium text-[#D4552B]">
-                                <span
-                                    class="h-3 w-3 animate-spin rounded-full border-2 border-[#FCE8DC] border-t-[#D4552B]"></span>
-                                Updating status...
-                            </p>
-                            }
-                        </td>
+        <span
+            [class]="statusClass(order.status)"
+            class="inline-flex rounded-full px-3 py-1.5 text-xs font-semibold">
 
-                        <!-- DATE -->
+            {{ order.status }}
+
+        </span>
+
+        @if (nextStatus(order.status); as next) {
+
+            <select
+                value=""
+                [disabled]="updatingOrderId() !== null"
+                (change)="changeOrderStatus(order, $any($event.target))"
+                class="max-w-[155px] rounded-lg border border-gray-200 bg-white px-2.5 py-2 text-xs font-medium text-gray-600">
+
+                <option value="">Update status</option>
+
+                <option [value]="next">
+                    Mark {{ next }}
+                </option>
+
+            </select>
+
+        }
+
+        @if (updatingOrderId() === order.orderId) {
+
+            <p class="text-xs text-[#D4552B]">
+                Updating status...
+            </p>
+
+        }
+
+    </div>
+
+</td>
+
+<!-- DATE -->
                         <td class="px-6 py-5">
                             <p class="whitespace-nowrap text-xs font-medium text-gray-600">
                                 {{ order.createdAt | date:'dd MMM yyyy' }}
@@ -488,7 +487,7 @@
 
                         <!-- VIEW ACTION -->
                         <td class="px-6 py-5 text-right">
-                            <a [routerLink]="['/admin/orders', order.id]"
+                            <a [routerLink]="['/admin/orders', order.orderId]"
                                 class="inline-flex items-center gap-2 whitespace-nowrap rounded-xl border border-black/[0.06] bg-white px-4 py-2.5 text-xs font-semibold text-[#34312E] transition duration-200 hover:border-[#D4552B]/25 hover:bg-[#FCE8DC] hover:text-[#B84927]">
                                 View Details
                                 <i class="ti ti-arrow-up-right text-sm"></i>
@@ -509,15 +508,40 @@
             </p>
 
             <p class="text-xs font-medium text-gray-500">
-                {{ filteredOrders().length }} matching orders
+                {{ totalCount() }} matching orders
             </p>
         </div>
     </div>
 
     <!-- PAGINATION -->
     <div class="mt-6 rounded-2xl border border-black/[0.04] bg-white p-3 sm:p-4">
-        <app-pagination #orderPagination [items]="filteredOrders()" [itemsPerPage]="8" (pageChange)="scrollToOrders()">
-        </app-pagination>
+        <div class="flex items-center justify-between">
+
+    <button
+        [disabled]="page() <= 1 || loading()"
+        (click)="loadOrders(page() - 1)"
+        class="rounded-xl border px-4 py-2 text-sm disabled:opacity-40">
+
+        Previous
+
+    </button>
+
+    <span class="text-sm text-gray-500">
+
+        Page {{ page() }} of {{ totalPages() }}
+
+    </span>
+
+    <button
+        [disabled]="page() >= totalPages() || loading()"
+        (click)="loadOrders(page() + 1)"
+        class="rounded-xl border px-4 py-2 text-sm disabled:opacity-40">
+
+        Next
+
+    </button>
+
+</div>
     </div>
     }
     }

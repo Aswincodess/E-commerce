@@ -1,22 +1,41 @@
-
 import {
   Component,
   inject,
-  signal
+  signal,
+  OnInit,
+  DestroyRef
 } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-
 import { Store } from '@ngrx/store';
+import { AsyncPipe } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize } from 'rxjs';
 
 import { Auth } from '../../core/services/auth/auth.service';
-import { UserService } from '../../core/services/user/user.service';
-import { ToastService } from '../../core/services/toast/toast';
 
-import { selectCartCount } from '../../store/carts/cart.selectors';
-import { selectWishlistCount } from '../../store/wishlists/wishlists.selectors';
-import { AsyncPipe } from '@angular/common';
+import {
+  ProfileApiService
+} from '../../core/services/user/profile-api.service';
+
+import {
+  AddressResponse,
+  AddressRequest
+} from '../../core/models/profile.model';
+
+import {
+  ToastService
+} from '../../core/services/toast/toast';
+
+import {
+  selectCartCount
+} from '../../store/carts/cart.selectors';
+
+import {
+  selectWishlistCount
+} from '../../store/wishlists/wishlists.selectors';
+
 
 @Component({
   selector: 'app-profile',
@@ -31,44 +50,42 @@ import { AsyncPipe } from '@angular/common';
   templateUrl: './profile.html',
   styleUrl: './profile.css'
 })
-export class ProfileComponent {
 
-  private auth = inject(Auth);
 
-  private userService = inject(UserService);
+export class ProfileComponent implements OnInit {
 
-  private router = inject(Router);
+  private readonly auth = inject(Auth);
 
-  private store = inject(Store);
+  private readonly profileApi = inject(ProfileApiService);
 
-  private toastService = inject(ToastService);
+  private readonly router = inject(Router);
+
+  private readonly store = inject(Store);
+
+  private readonly toastService = inject(ToastService);
+
+  private readonly destroyRef = inject(DestroyRef);
 
 
   user = this.auth.currentUser;
 
+  cartCount$ = this.store.select(selectCartCount);
 
-  cartCount$ =
-    this.store.select(selectCartCount);
-
-
-  wishlistCount$ =
-    this.store.select(selectWishlistCount);
+  wishlistCount$ = this.store.select(selectWishlistCount);
 
 
   isEditing = signal(false);
 
   loading = signal(false);
 
-  uploadingPhoto = signal(false);
   isAddressEditing = signal(false);
 
-  address = {
-    house: '',
-    street: '',
-    city: '',
-    state: '',
-    pincode: ''
-  };
+  addressLoading = signal(false);
+
+  addressLoadFailed = signal(false);
+
+
+  savedAddress = signal<AddressResponse | null>(null);
 
 
   editName = '';
@@ -76,19 +93,70 @@ export class ProfileComponent {
   editPhone = '';
 
 
-  startEditing(): void {
+  address: AddressRequest = {
+    fullName: '',
+    phone: '',
+    addressLine: '',
+    city: '',
+    state: '',
+    postalCode: '',
+    country: 'India'
+  };
 
-    const currentUser = this.user();
 
-    if (!currentUser) {
-      return;
+  ngOnInit(): void {
+
+    this.loadProfile();
+
+    if (this.auth.isCustomer()) {
+      this.loadAddresses();
     }
 
-    this.editName =
-      currentUser.name;
+  }
 
-    this.editPhone =
-      currentUser.phone;
+
+  // LOAD PROFILE
+
+  loadProfile(): void {
+
+    this.profileApi.getProfile()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+
+        next: profile => {
+
+          this.auth.currentUser.update(user =>
+            user && user.id === profile.id
+              ? { ...user, ...profile }
+              : user
+          );
+
+        },
+
+        error: () => {
+
+          this.toastService.error(
+            'Unable to load profile.'
+          );
+
+        }
+
+      });
+
+  }
+
+
+  // EDIT PROFILE
+
+  startEditing(): void {
+
+    const user = this.user();
+
+    if (!user) return;
+
+    this.editName = user.name;
+
+    this.editPhone = user.phone;
 
     this.isEditing.set(true);
 
@@ -102,61 +170,47 @@ export class ProfileComponent {
   }
 
 
+  // UPDATE PROFILE
+
   saveProfile(): void {
 
-    const currentUser =
-      this.user();
+    if (this.loading()) return;
 
-    if (!currentUser?.id) {
-      return;
-    }
+    const name = this.editName.trim();
 
+    const phone = this.editPhone.trim();
 
-    const name =
-      this.editName.trim();
-
-    const phone =
-      this.editPhone.trim();
-
-
-    if (!name) {
+    if (!name || !/^[0-9]{10}$/.test(phone)) {
 
       this.toastService.error(
-        'Name is required.'
+        'Enter a valid name and phone number.'
       );
 
       return;
 
     }
-
-
-    if (!phone) {
-
-      this.toastService.error(
-        'Phone number is required.'
-      );
-
-      return;
-
-    }
-
 
     this.loading.set(true);
 
-
-    this.userService.updateUser(String(currentUser.id), { name, phone })
+    this.profileApi.updateProfile({
+      name,
+      phone
+    })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.loading.set(false))
+      )
       .subscribe({
 
-        next: (updatedUser) => {
+        next: updatedProfile => {
 
-          this.auth.currentUser.set(
-            updatedUser
+          this.auth.currentUser.update(user =>
+            user && user.id === updatedProfile.id
+              ? { ...user, ...updatedProfile }
+              : user
           );
 
           this.isEditing.set(false);
-
-          this.loading.set(false);
-
 
           this.toastService.success(
             'Profile updated successfully.'
@@ -164,11 +218,11 @@ export class ProfileComponent {
 
         },
 
-        error: () => {
-
-          this.loading.set(false);
+        error: error => {
 
           this.toastService.error(
+            error.error?.detail ||
+            error.error?.message ||
             'Failed to update profile.'
           );
 
@@ -179,158 +233,38 @@ export class ProfileComponent {
   }
 
 
-  changeProfilePhoto(
-    event: Event
-  ): void {
+  // RETRIEVE SAVED ADDRESSES
 
-    const currentUser =
-      this.user();
+  loadAddresses(): void {
 
-    if (!currentUser?.id) {
-      return;
-    }
+    this.addressLoading.set(true);
 
+    this.addressLoadFailed.set(false);
 
-    const input =
-      event.target as HTMLInputElement;
-
-
-    const file =
-      input.files?.[0];
-
-
-    if (!file) {
-      return;
-    }
-
-
-    if (!file.type.startsWith('image/')) {
-
-      this.toastService.error(
-        'Please select an image file.'
-      );
-
-      return;
-
-    }
-
-
-    if (file.size > 2 * 1024 * 1024) {
-
-      this.toastService.error(
-        'Image size must be less than 2 MB.'
-      );
-
-      return;
-
-    }
-
-
-    this.uploadingPhoto.set(true);
-
-
-    const reader =
-      new FileReader();
-
-
-    reader.onload = () => {
-
-      const profileImage =
-        reader.result as string;
-
-
-      this.userService.updateUser(String(currentUser.id), { profileImage })
-        .subscribe({
-
-          next: (updatedUser) => {
-
-            this.auth.currentUser.set(
-              updatedUser
-            );
-
-            this.uploadingPhoto.set(false);
-
-
-            this.toastService.success(
-              'Profile photo updated.'
-            );
-
-          },
-
-          error: () => {
-
-            this.uploadingPhoto.set(false);
-
-            this.toastService.error(
-              'Failed to update profile photo.'
-            );
-
-          }
-
-        });
-
-    };
-
-
-    reader.onerror = () => {
-
-      this.uploadingPhoto.set(false);
-
-      this.toastService.error(
-        'Failed to read image.'
-      );
-
-    };
-
-
-    reader.readAsDataURL(file);
-
-  }
-
-
-  removeProfilePhoto(): void {
-
-    const currentUser =
-      this.user();
-
-    if (!currentUser?.id) {
-      return;
-    }
-
-
-    this.uploadingPhoto.set(true);
-
-
-    this.userService
-      .updateUser(
-        currentUser.id,
-        {
-          profileImage: ''
-        }
+    this.profileApi.getAddresses()
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.addressLoading.set(false))
       )
       .subscribe({
 
-        next: (updatedUser) => {
+        next: addresses => {
 
-          this.auth.currentUser.set(
-            updatedUser
-          );
+          const defaultAddress =
+            addresses.find(x => x.isDefault)
+            ?? addresses[0]
+            ?? null;
 
-          this.uploadingPhoto.set(false);
-
-
-          this.toastService.success(
-            'Profile photo removed.'
-          );
+          this.savedAddress.set(defaultAddress);
 
         },
 
         error: () => {
 
-          this.uploadingPhoto.set(false);
+          this.addressLoadFailed.set(true);
 
           this.toastService.error(
-            'Failed to remove profile photo.'
+            'Unable to retrieve addresses.'
           );
 
         }
@@ -339,85 +273,122 @@ export class ProfileComponent {
 
   }
 
-  
+
+  // EDIT DELIVERY ADDRESS
+
   startAddressEditing(): void {
 
-    const currentUser = this.user();
+    if (
+      this.addressLoading() ||
+      this.addressLoadFailed()
+    ) return;
 
-    if (!currentUser) {
-      return;
-    }
+    const user = this.user();
+
+    const existing = this.savedAddress();
+
+    if (!user) return;
 
     this.address = {
-      house: currentUser.address?.house || '',
-      street: currentUser.address?.street || '',
-      city: currentUser.address?.city || '',
-      state: currentUser.address?.state || '',
-      pincode: currentUser.address?.pincode || ''
+
+      fullName: existing?.fullName ?? user.name,
+
+      phone: existing?.phone ?? user.phone,
+
+      addressLine: existing?.addressLine ?? '',
+
+      city: existing?.city ?? '',
+
+      state: existing?.state ?? '',
+
+      postalCode: existing?.postalCode ?? '',
+
+      country: existing?.country ?? 'India'
+
     };
 
     this.isAddressEditing.set(true);
+
   }
 
 
+  // SAVE DELIVERY ADDRESS
+
   saveAddress(): void {
 
-    const currentUser = this.user();
+    if (
+      this.loading() ||
+      this.addressLoading() ||
+      this.addressLoadFailed()
+    ) return;
 
-    if (!currentUser?.id) {
-      return;
-    }
+    const request: AddressRequest = {
 
-    const address = {
-      house: this.address.house.trim(),
-      street: this.address.street.trim(),
+      fullName: this.address.fullName.trim(),
+
+      phone: this.address.phone.trim(),
+
+      addressLine: this.address.addressLine.trim(),
+
       city: this.address.city.trim(),
+
       state: this.address.state.trim(),
-      pincode: this.address.pincode.trim()
+
+      postalCode: this.address.postalCode.trim(),
+
+      country: 'India'
+
     };
 
+
     if (
-      !address.house ||
-      !address.street ||
-      !address.city ||
-      !address.state ||
-      !address.pincode
+      !request.fullName ||
+      !request.addressLine ||
+      !request.city ||
+      !request.state ||
+      !/^[0-9]{10}$/.test(request.phone) ||
+      !/^[1-9][0-9]{5}$/.test(request.postalCode)
     ) {
 
       this.toastService.error(
-        'Please fill all address fields.'
+        'Please enter valid delivery details.'
       );
 
       return;
+
     }
 
-    if (address.pincode.length !== 6) {
 
-      this.toastService.error(
-        'Please enter a valid 6-digit pincode.'
-      );
-
-      return;
-    }
+    const existing = this.savedAddress();
 
     this.loading.set(true);
 
-    this.userService
-      .updateUser(
-        String(currentUser.id),
-        { address }
+
+    const operation$ = existing
+
+      ? this.profileApi.updateAddress(
+        existing.id,
+        request
+      )
+
+      : this.profileApi.createAddress({
+        ...request,
+        isDefault: true
+      });
+
+
+    operation$
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.loading.set(false))
       )
       .subscribe({
 
-        next: (updatedUser) => {
+        next: saved => {
 
-          this.auth.currentUser.set(
-            updatedUser
-          );
+          this.savedAddress.set(saved);
 
           this.isAddressEditing.set(false);
-
-          this.loading.set(false);
 
           this.toastService.success(
             'Address saved successfully.'
@@ -425,17 +396,18 @@ export class ProfileComponent {
 
         },
 
-        error: () => {
-
-          this.loading.set(false);
+        error: error => {
 
           this.toastService.error(
+            error.error?.detail ||
+            error.error?.message ||
             'Failed to save address.'
           );
 
         }
 
       });
+
   }
 
 
@@ -445,31 +417,25 @@ export class ProfileComponent {
 
   }
 
+
   goToOrders(): void {
 
-    this.router.navigate([
-      '/orders'
-    ]);
+    this.router.navigate(['/orders']);
 
   }
 
 
   goToWishlist(): void {
 
-    this.router.navigate([
-      '/wishlist'
-    ]);
+    this.router.navigate(['/wishlist']);
 
   }
 
 
   goToCart(): void {
 
-    this.router.navigate([
-      '/cart'
-    ]);
+    this.router.navigate(['/cart']);
 
   }
 
 }
-

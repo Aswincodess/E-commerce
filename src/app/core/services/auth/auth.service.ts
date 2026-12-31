@@ -5,158 +5,165 @@ import {
   computed
 } from '@angular/core';
 
-import {
-  HttpClient
-} from '@angular/common/http';
+import { Router } from '@angular/router';
 
-import {
-  Router
-} from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
 
 import {
   Observable,
-  map,
-  switchMap,
-  throwError,
+  catchError,
+  finalize,
+  of,
   tap
 } from 'rxjs';
 
 import { Store } from '@ngrx/store';
 
-import { User } from '../../models/user.model';
+import {
+  AuthUser,
+  AuthResponse,
+  RegisterRequest,
+  RegisterResponse,
+  MessageResponse
+} from '../../models/auth.model';
+
+import { AuthApiService } from './auth-api.service';
+
+import { TokenService } from './token.service';
 
 import {
-  clearCart,
+  RefreshTokenService
+} from './refresh-token.service';
+
+import {
+  resetCart,
   loadCart
 } from '../../../store/carts/cart.actions';
 
 import {
-  clearWishlist,
+  resetWishlist,
   loadWishlist
 } from '../../../store/wishlists/wishlists.actions';
-
 
 @Injectable({
   providedIn: 'root'
 })
 export class Auth {
 
-  private http = inject(HttpClient);
+  private readonly authApi = inject(AuthApiService);
 
-  private store = inject(Store);
+  private readonly tokenService = inject(TokenService);
 
-  private router = inject(Router);
+  private readonly refreshService = inject(RefreshTokenService);
 
+  private readonly store = inject(Store);
 
-  private apiUrl =
-    'http://localhost:3000/users';
+  private readonly router = inject(Router);
 
+  // AUTHENTICATION STATE
+  currentUser = signal<AuthUser | null>(null);
 
-  // Current user
+  isInitializing = signal(true);
 
-  currentUser =
-    signal<User | null>(null);
+  isLoggingOut = signal(false);
 
+  logoutError = signal<string | null>(null);
 
-  // Authenticated
+  // COMPUTED AUTHENTICATION STATE
+  isAuthenticated = computed(
+    () => this.currentUser() !== null
+  );
 
-  isAuthenticated =
-    computed(() =>
-      this.currentUser() !== null
-    );
+  isAdmin = computed(
+    () => this.currentUser()?.role === 'Admin'
+  );
 
-
-  // Constructor restoring login after refresh
+  isCustomer = computed(
+    () => this.currentUser()?.role === 'Customer'
+  );
 
   constructor() {
 
-    const userId =
-      localStorage.getItem('userId');
+    // Remove legacy JSON Server authentication data
+    localStorage.removeItem('userId');
 
-    if (userId) {
+    // Handle expired or revoked refresh sessions
+    this.refreshService.sessionExpired$.subscribe(() => {
 
-      this.restoreUser(userId).subscribe();
+      const wasAuthenticated = this.isAuthenticated();
 
-    }
+      this.clearSession();
 
+      if (wasAuthenticated && !this.isLoggingOut()) {
+
+        this.router.navigate(['/login']);
+      }
+    });
+
+    // Restore existing browser session
+    this.restoreSession().subscribe();
   }
 
+  // REGISTER
+  register(
+    request: RegisterRequest
+  ): Observable<RegisterResponse> {
 
-  // Register
-
-  register(user: User): Observable<User> {
-
-    return this.http
-      .get<User[]>(
-        `${this.apiUrl}?email=${encodeURIComponent(user.email)}`
-      )
-      .pipe(
-
-        switchMap(users => {
-
-          if (users.length > 0) {
-
-            return throwError(() => ({
-              status: 409,
-              message: 'Email already exists'
-            }));
-
-          }
-
-          return this.http.post<User>(
-            this.apiUrl,
-            user
-          );
-
-        })
-
-      );
-
+    return this.authApi.register(request);
   }
 
-
-  // Login
-
+  // LOGIN
   login(
     email: string,
     password: string
-  ): Observable<User[]> {
+  ): Observable<AuthResponse> {
 
-    return this.http
-      .get<User[]>(this.apiUrl)
-      .pipe(
+    return this.authApi.login({
+      email,
+      password
+    }).pipe(
 
-        map(users =>
-          users.filter(
-            user =>
-              user.email === email &&
-              user.password === password
-          )
-        )
+      tap(response => {
 
-      );
+        this.tokenService.saveTokens(response);
 
+        this.setUser(response.user);
+      })
+    );
   }
 
+  // VERIFY OTP
+  verifyOtp(
+    email: string,
+    otp: string
+  ): Observable<MessageResponse> {
 
-  // Set user after successful login
+    return this.authApi.verifyOtp({
+      email,
+      otp
+    });
+  }
 
-  setUser(user: User): void {
+  // RESEND OTP
+  resendOtp(
+    email: string
+  ): Observable<MessageResponse> {
 
-    if (user.id) {
+    return this.authApi.resendOtp({
+      email
+    });
+  }
 
-      localStorage.setItem(
-        'userId',
-        user.id
-      );
-
-    }
-
+  // SET CURRENT USER
+  setUser(user: AuthUser): void {
 
     this.currentUser.set(user);
 
+    this.store.dispatch(resetCart());
 
-    if (user.id) {
+    this.store.dispatch(resetWishlist());
+
+    if (user.role === 'Customer') {
 
       this.store.dispatch(
         loadCart({
@@ -169,97 +176,93 @@ export class Auth {
           userId: user.id
         })
       );
-
     }
-
   }
 
+  // RESTORE SESSION
+  restoreSession(): Observable<AuthResponse | null> {
 
-  // Restore user after browser refresh
+    this.isInitializing.set(true);
 
-  restoreUser(
-    userId: string
-  ): Observable<User | null> {
+    return this.refreshService.refresh().pipe(
 
-    return this.http
-      .get<User[]>(
-        `${this.apiUrl}?id=${encodeURIComponent(userId)}`
-      )
-      .pipe(
+      tap(response => {
 
-        map(users =>
-          users.length > 0
-            ? users[0]
-            : null
-        ),
+        this.setUser(response.user);
+      }),
 
-        tap(user => {
+      catchError(() => {
 
-          if (!user) {
+        this.clearSession();
 
-            localStorage.removeItem(
-              'userId'
-            );
+        return of(null);
+      }),
 
-            this.currentUser.set(null);
+      finalize(() => {
 
-            return;
-
-          }
-
-
-          this.currentUser.set(user);
-
-
-          if (user.id) {
-
-            this.store.dispatch(
-              loadCart({
-                userId: user.id
-              })
-            );
-
-            this.store.dispatch(
-              loadWishlist({
-                userId: user.id
-              })
-            );
-
-          }
-
-        })
-
-      );
-
+        this.isInitializing.set(false);
+      })
+    );
   }
 
-
-  // Logout
-
+  // LOGOUT
   logout(): void {
 
-    localStorage.removeItem(
-      'userId'
-    );
+    if (this.isLoggingOut()) {
+
+      return;
+    }
+
+    this.isLoggingOut.set(true);
+
+    this.logoutError.set(null);
+
+    this.authApi.logout().pipe(
+
+      finalize(() => {
+
+        this.isLoggingOut.set(false);
+      })
+
+    ).subscribe({
+
+      next: () => {
+
+        this.finishLogout();
+      },
+
+      error: (error: HttpErrorResponse) => {
+
+        this.logoutError.set(
+          error.status === 0
+            ? 'Unable to connect. Please retry logout.'
+            : 'Logout could not be completed. Please try again.'
+        );
+      }
+    });
+  }
+
+  // CLEAR AUTHENTICATION STATE
+  clearSession(): void {
+
+    this.tokenService.clearTokens();
 
     this.currentUser.set(null);
 
+    this.store.dispatch(resetCart());
 
-    this.store.dispatch(
-      clearCart()
-    );
-
-    this.store.dispatch(
-      clearWishlist()
-    );
-
-
-    // Go to login page
-
-    this.router.navigate([
-      '/login'
-    ]);
-
+    this.store.dispatch(resetWishlist());
   }
 
+  // COMPLETE LOGOUT
+  private finishLogout(): void {
+
+    this.clearSession();
+
+    sessionStorage.removeItem(
+      'pendingVerificationEmail'
+    );
+
+    this.router.navigate(['/login']);
+  }
 }

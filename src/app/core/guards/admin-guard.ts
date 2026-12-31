@@ -5,10 +5,12 @@ import {
 
 import { inject } from '@angular/core';
 
+import { toObservable } from '@angular/core/rxjs-interop';
+
 import {
-  of,
-  switchMap,
-  catchError
+  filter,
+  take,
+  map
 } from 'rxjs';
 
 import { Auth } from '../services/auth/auth.service';
@@ -17,61 +19,39 @@ import { Auth } from '../services/auth/auth.service';
 export const adminGuard: CanActivateFn = () => {
 
   const auth = inject(Auth);
+
   const router = inject(Router);
 
-  const userId =
-    localStorage.getItem('userId');
+  return toObservable(auth.isInitializing).pipe(
 
+    // Wait until session restoration completes
+    filter(isInitializing => !isInitializing),
 
-  if (!userId) {
+    // Complete after receiving the first valid state
+    take(1),
 
-    return router.createUrlTree([
-      '/login'
-    ]);
+    map(() => {
 
-  }
+      // User is not authenticated
+      if (!auth.isAuthenticated()) {
 
-
-  return auth.restoreUser(userId).pipe(
-
-    switchMap(user => {
-
-      if (!user) {
-
-        return of(
-          router.createUrlTree([
-            '/login'
-          ])
-        );
-
-      }
-
-
-      if (user.role !== 'admin') {
-
-        return of(
-          router.createUrlTree([
-            '/home'
-          ])
-        );
-
-      }
-
-
-      return of(true);
-
-    }),
-
-    catchError(() => {
-
-      localStorage.removeItem('userId');
-      localStorage.removeItem('userName');
-
-      return of(
-        router.createUrlTree([
+        return router.createUrlTree([
           '/login'
-        ])
-      );
+        ]);
+
+      }
+
+      // User is authenticated but not an Admin
+      if (!auth.isAdmin()) {
+
+        return router.createUrlTree([
+          '/home'
+        ]);
+
+      }
+
+      // Allow Admin access
+      return true;
 
     })
 

@@ -1,15 +1,21 @@
+import {
+  WishlistApiItem
+} from '../../core/models/wishlist-api.model';
+
 export interface WishlistState {
-    wishlistId: string | null;
-    userId: string | null;
-    productIds: number[];
-    loading: boolean;
-    error: string | null;
+  userId: string | null;
+  items: WishlistApiItem[];
+  productIds: (string | number)[];
+  totalItems: number;
+  loading: boolean;
+  error: string | null;
 }
 
 export const initialWishlistState: WishlistState = {
-    wishlistId: null,
-    userId: null,
-    productIds: [],
-    loading: false,
-    error: null
+  userId: null,
+  items: [],
+  productIds: [],
+  totalItems: 0,
+  loading: false,
+  error: null
 };

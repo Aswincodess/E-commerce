@@ -1,127 +1,172 @@
 import {
   Component,
   DestroyRef,
-  effect,
   inject,
+  signal,
   OnInit
 } from '@angular/core';
 
-import { AsyncPipe } from '@angular/common';
+import {
+  CurrencyPipe,
+  DatePipe
+} from '@angular/common';
+
 import { RouterLink } from '@angular/router';
 
-import { Store } from '@ngrx/store';
-import { Actions, ofType } from '@ngrx/effects';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  takeUntilDestroyed
+} from '@angular/core/rxjs-interop';
+
+import { finalize } from 'rxjs';
 
 import {
-  selectOrders,
-  selectOrdersLoading,
-  selectOrdersError,
-  selectOrderCancelling
-} from '../../store/orders/order.selector';
+  OrderApiService
+} from '../../core/services/order/order-api.service';
 
 import {
-  loadOrders,
-  cancelOrder,
-  cancelOrderSuccess,
-  cancelOrderFailure
-} from '../../store/orders/orders.actions';
+  OrderResponse
+} from '../../core/models/order-api.model';
 
-import { Auth } from '../../core/services/auth/auth.service';
-import { ToastService } from '../../core/services/toast/toast';
+import {
+  resolveProductImageUrl
+} from '../../core/utils/product-image-url';
+
 
 @Component({
   selector: 'app-orders',
+
   standalone: true,
-  imports: [AsyncPipe, RouterLink],
+
+  imports: [
+    RouterLink,
+    CurrencyPipe,
+    DatePipe
+  ],
+
   templateUrl: './orders.component.html',
+
   styleUrl: './orders.component.css'
 })
+
 export class Orders implements OnInit {
 
-  private store = inject(Store);
-  private auth = inject(Auth);
-  private toastService = inject(ToastService);
-  private actions$ = inject(Actions);
-  private destroyRef = inject(DestroyRef);
+  private readonly orderApi = inject(OrderApiService);
 
-  orders$ = this.store.select(selectOrders);
-  loading$ = this.store.select(selectOrdersLoading);
-  error$ = this.store.select(selectOrdersError);
-  cancelling$ = this.store.select(selectOrderCancelling);
+  private readonly destroyRef = inject(DestroyRef);
 
-  constructor() {
 
-    effect(() => {
+  orders = signal<OrderResponse[]>([]);
 
-      const user = this.auth.currentUser();
+  loading = signal(false);
 
-      console.log('Orders - current user:', user);
+  error = signal('');
 
-      if (!user?.id) {
-        return;
-      }
+  hasMore = signal(true);
 
-      console.log(
-        'Loading orders for:',
-        user.id
-      );
+  private pageNumber = 1;
 
-      this.store.dispatch(
-        loadOrders({
-          userId: user.id
-        })
-      );
+  private readonly pageSize = 10;
 
-    });
-
-  }
 
   ngOnInit(): void {
 
-    this.actions$
+    this.loadOrders();
+
+  }
+
+
+  // FETCH ORDERS FROM BACKEND
+
+  loadOrders(): void {
+
+    if (this.loading() || !this.hasMore()) return;
+
+    this.loading.set(true);
+
+    this.error.set('');
+
+
+    this.orderApi.getOrders(
+      this.pageNumber,
+      this.pageSize
+    )
       .pipe(
-        ofType(cancelOrderSuccess),
-        takeUntilDestroyed(this.destroyRef)
+
+        takeUntilDestroyed(this.destroyRef),
+
+        finalize(() => this.loading.set(false))
+
       )
-      .subscribe(() => {
+      .subscribe({
 
-        this.toastService.success(
-          'Order cancelled successfully'
-        );
+        next: response => {
 
-      });
+          this.orders.update(existing => [
 
-    this.actions$
-      .pipe(
-        ofType(cancelOrderFailure),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe(({ error }) => {
+            ...existing,
 
-        this.toastService.error(
-          error || 'Failed to cancel order'
-        );
+            ...response.filter(order =>
+              !existing.some(
+                item => item.orderId === order.orderId
+              )
+            )
+
+          ]);
+
+          this.hasMore.set(
+            response.length === this.pageSize
+          );
+
+          this.pageNumber++;
+
+        },
+
+        error: () => {
+
+          this.error.set(
+            'Unable to retrieve your orders.'
+          );
+
+        }
 
       });
 
   }
 
-  cancelOrder(orderId: string): void {
 
-    const confirmed = window.confirm(
-      'Are you sure you want to cancel this order?'
-    );
+  // DISPLAY PRODUCT IMAGE
 
-    if (!confirmed) {
-      return;
+  getImage(imageUrl: string | null): string {
+
+    return resolveProductImageUrl(
+      imageUrl ?? ''
+    ) ?? '';
+
+  }
+
+
+  // ORDER STATUS STYLING
+
+  getStatusClass(status: string): string {
+
+    switch (status.toLowerCase()) {
+
+      case 'confirmed':
+        return 'bg-blue-100 text-blue-700';
+
+      case 'delivered':
+        return 'bg-green-100 text-green-700';
+
+      case 'cancelled':
+        return 'bg-red-100 text-red-700';
+
+      case 'shipped':
+        return 'bg-purple-100 text-purple-700';
+
+      default:
+        return 'bg-yellow-100 text-yellow-700';
+
     }
-
-    this.store.dispatch(
-      cancelOrder({
-        orderId
-      })
-    );
 
   }
 

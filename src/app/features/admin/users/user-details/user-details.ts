@@ -1,38 +1,67 @@
 import {
-  ChangeDetectorRef,
   Component,
-  inject
+  DestroyRef,
+  inject,
+  signal,
+  OnInit
 } from '@angular/core';
 
-import { ActivatedRoute } from '@angular/router';
+import {
+  ActivatedRoute,
+  RouterLink
+} from '@angular/router';
 
-import { UserService } from '../../../../core/services/user/user.service';
-import { User } from '../../../../core/models/user.model';
-import { ToastService } from '../../../../core/services/toast/toast';
+import { DatePipe } from '@angular/common';
+
+import {
+  takeUntilDestroyed
+} from '@angular/core/rxjs-interop';
+
+import { finalize } from 'rxjs';
+
+import {
+  AdminUser
+} from '../../../../core/models/admin-user.model';
+
+import {
+  AdminUserApiService
+} from '../../../../core/services/user/admin-user-api.service';
+
+import {
+  ToastService
+} from '../../../../core/services/toast/toast';
+
 
 @Component({
   selector: 'app-user-details',
   standalone: true,
-  imports: [],
+
+  imports: [
+    RouterLink,
+    DatePipe
+  ],
+
   templateUrl: './user-details.html',
+
   styleUrl: './user-details.css'
 })
-export class UserDetailsComponent {
+export class UserDetailsComponent implements OnInit {
 
-  private route = inject(ActivatedRoute);
+  private readonly api = inject(AdminUserApiService);
 
-  private userService = inject(UserService);
+  private readonly route = inject(ActivatedRoute);
 
-  private cdr = inject(ChangeDetectorRef);
+  private readonly toast = inject(ToastService);
 
-  private toastService = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
 
+  user = signal<AdminUser | null>(null);
 
-  user: User | null = null;
+  loading = signal(false);
 
-  loading = true;
+  changing = signal(false);
 
-  error = '';
+  error = signal('');
 
 
   ngOnInit(): void {
@@ -44,55 +73,43 @@ export class UserDetailsComponent {
 
   loadUser(): void {
 
-    const id =
-      this.route.snapshot.paramMap.get('id');
+    const id = this.route.snapshot.paramMap.get('id');
+
+    this.error.set('');
+
+    this.user.set(null);
 
     if (!id) {
 
-      this.error =
-        'User ID not found';
-
-      this.loading = false;
-
-      this.cdr.detectChanges();
+      this.error.set('Customer ID is missing.');
 
       return;
 
     }
 
+    this.loading.set(true);
 
-    this.userService
-      .getUserById(id)
+    this.api.getCustomerById(id)
+      .pipe(
+
+        takeUntilDestroyed(this.destroyRef),
+
+        finalize(() => this.loading.set(false))
+
+      )
       .subscribe({
 
-        next: (user) => {
+        next: customer => {
 
-          console.log(
-            'USER DETAILS:',
-            user
-          );
-
-          this.user = user;
-
-          this.loading = false;
-
-          this.cdr.detectChanges();
+          this.user.set(customer);
 
         },
 
-        error: (error) => {
+        error: () => {
 
-          console.error(
-            'USER DETAILS ERROR:',
-            error
+          this.error.set(
+            'Unable to retrieve customer details.'
           );
-
-          this.error =
-            'Failed to load user details';
-
-          this.loading = false;
-
-          this.cdr.detectChanges();
 
         }
 
@@ -101,86 +118,51 @@ export class UserDetailsComponent {
   }
 
 
-  // ACTIVATE / DEACTIVATE
+  toggleStatus(customer: AdminUser): void {
 
-  toggleUserStatus(user: User): void {
+    if (this.changing() || this.loading()) return;
 
-    if (!user.id) {
+    const action = customer.isActive
+      ? 'block'
+      : 'unblock';
 
-      return;
+    if (!window.confirm(
+      `Are you sure you want to ${action} this customer?`
+    )) return;
 
-    }
+    this.changing.set(true);
 
+    const request$ = customer.isActive
 
-    // Admin accounts cannot be deactivated
+      ? this.api.blockCustomer(customer.id)
 
-    if (user.role === 'admin') {
+      : this.api.unblockCustomer(customer.id);
 
-      this.toastService.error(
-        'Admin accounts cannot be deactivated.'
-      );
+    request$
+      .pipe(
 
-      return;
+        takeUntilDestroyed(this.destroyRef),
 
-    }
+        finalize(() => this.changing.set(false))
 
-
-    const newStatus =
-      !user.active;
-
-
-    this.userService
-      .updateUser(
-        user.id,
-        {
-          active: newStatus
-        }
       )
       .subscribe({
 
-        next: (updatedUser) => {
+        next: () => {
 
-          user.active =
-            updatedUser.active;
+          this.toast.success(
+            `Customer ${action}ed successfully.`
+          );
 
-
-          if (updatedUser.active) {
-
-            this.toastService.success(
-              'User activated successfully.'
-            );
-
-          } else {
-
-            this.toastService.success(
-              'User deactivated successfully.'
-            );
-
-          }
-
-
-          this.cdr.detectChanges();
+          this.loadUser();
 
         },
 
+        error: () => {
 
-        error: (error) => {
-
-          console.error(
-            'Failed to update user:',
-            error
+          this.toast.error(
+            'Unable to update customer status.'
           );
-
-          this.error =
-            'Failed to update user status';
-
-
-          this.toastService.error(
-            'Failed to update user status.'
-          );
-
-
-          this.cdr.detectChanges();
 
         }
 

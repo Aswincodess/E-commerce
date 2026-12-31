@@ -20,23 +20,25 @@
 
             <div class="relative z-10">
 
-                <!-- LOGO (dark version) -->
+                <!-- LOGO -->
 
                 <div class="mb-16">
 
                     <h1>
+
                         <a routerLink="/" class="group inline-flex items-center gap-4" aria-label="DeskForge home">
 
                             <span class="relative mr-1.5 h-11 w-11">
 
-                                <!-- solid block behind -->
                                 <span
-                                    class="absolute inset-0 translate-x-1.5 translate-y-1.5 bg-[#8A7358] transition-transform duration-300 group-hover:translate-x-0 group-hover:translate-y-0"></span>
+                                    class="absolute inset-0 translate-x-1.5 translate-y-1.5 bg-[#8A7358] transition-transform duration-300 group-hover:translate-x-0 group-hover:translate-y-0">
+                                </span>
 
-                                <!-- front face -->
                                 <span
                                     class="relative flex h-full w-full items-center justify-center border-2 border-[#F7F3EC] bg-[#111111] text-[15px] font-extrabold tracking-tight text-[#F7F3EC] transition-transform duration-300 group-hover:translate-x-1.5 group-hover:translate-y-1.5">
+
                                     DF
+
                                 </span>
 
                             </span>
@@ -46,11 +48,13 @@
                             </span>
 
                         </a>
+
                     </h1>
 
                     <div class="mt-5 h-1 w-12 rounded-full bg-[#8A7358]"></div>
 
                 </div>
+
 
                 <div>
 
@@ -68,6 +72,7 @@
                     </p>
 
                 </div>
+
 
                 <!-- FEATURES -->
 
@@ -125,7 +130,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4" />
 
                                 <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7l7-4Z" />
+                                    d="M12 3l7 4v5c0 4.5-3 7-7 9-4-2-7-4.5-7-9V7l7-4Z" />
 
                             </svg>
 
@@ -161,7 +166,7 @@
 
             <div class="w-full max-w-md">
 
-                <!-- LOGO (light version, mobile only because the welcome panel is hidden below 1024px) -->
+                <!-- MOBILE LOGO -->
 
                 <a routerLink="/" class="group mb-10 inline-flex items-center gap-3 lg:hidden"
                     aria-label="DeskForge home">
@@ -169,11 +174,14 @@
                     <span class="relative mr-1 h-9 w-9">
 
                         <span
-                            class="absolute inset-0 translate-x-1 translate-y-1 bg-[#111111] transition-transform duration-300 group-hover:translate-x-0 group-hover:translate-y-0"></span>
+                            class="absolute inset-0 translate-x-1 translate-y-1 bg-[#111111] transition-transform duration-300 group-hover:translate-x-0 group-hover:translate-y-0">
+                        </span>
 
                         <span
                             class="relative flex h-full w-full items-center justify-center border-2 border-[#111111] bg-white text-[13px] font-extrabold tracking-tight text-[#111111] transition-transform duration-300 group-hover:translate-x-1 group-hover:translate-y-1">
+
                             DF
+
                         </span>
 
                     </span>
@@ -208,11 +216,12 @@
 
                 <form [formGroup]="loginForm" (ngSubmit)="submitLogin()" class="space-y-6">
 
+
                     <!-- LOGIN ERROR -->
 
                     @if (loginError) {
 
-                    <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+                    <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
 
                         {{ loginError }}
 
@@ -221,31 +230,35 @@
                     }
 
 
-                    <!-- EMAIL -->
+                    <!-- LOGIN EMAIL -->
 
                     <app-form-input label="Email" type="email" id="email" placeholder="Enter your email"
-                        formControlName="email" autocomplete="username">
+                        formControlName="email" autocomplete="username" [invalid]="loginForm.controls.email.invalid &&
+                                   loginForm.controls.email.touched" errorMessage="Enter a valid email address.">
+
                     </app-form-input>
 
 
-                    <!-- PASSWORD -->
+                    <!-- LOGIN PASSWORD -->
 
                     <app-form-input label="Password" type="password" id="password" placeholder="Enter your password"
-                        formControlName="password" autocomplete="current-password">
+                        formControlName="password" autocomplete="current-password" [invalid]="loginForm.controls.password.invalid &&
+                                   loginForm.controls.password.touched" errorMessage="Enter a valid password.">
+
                     </app-form-input>
 
 
-                    <!-- SIGN IN -->
+                    <!-- SIGN IN BUTTON -->
 
-                    <button type="submit" [disabled]="loginForm.invalid"
+                    <button type="submit" [disabled]="isSubmitting"
                         class="w-full rounded-xl bg-[#111111] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#292929] disabled:cursor-not-allowed disabled:opacity-50">
 
-                        Sign In
+                        {{ isSubmitting ? 'Signing in...' : 'Sign In' }}
 
                     </button>
 
 
-                    <!-- REGISTER -->
+                    <!-- REGISTER LINK -->
 
                     <div class="pt-4 text-center">
 
@@ -287,6 +300,7 @@
 
     <div class="register-container">
 
+
         <!-- LEFT BRAND PANEL -->
 
         <section class="brand-panel">
@@ -309,17 +323,25 @@
                 </p>
 
                 <h1>
+
                     Make space
+
                     <br>
+
                     for better
+
                     <br>
+
                     <span>work.</span>
+
                 </h1>
 
                 <p class="description">
+
                     Create your DeskForge account and
                     bring everything you need for your
                     workspace together.
+
                 </p>
 
             </div>
@@ -346,6 +368,7 @@
 
             <div class="form-wrapper">
 
+
                 <!-- HEADING -->
 
                 <div class="form-heading">
@@ -359,11 +382,13 @@
                     </h2>
 
                     <p>
+
                         Already have an account?
 
                         <a routerLink="/login">
                             Login
                         </a>
+
                     </p>
 
                 </div>
@@ -373,23 +398,34 @@
 
                 <form [formGroup]="registerForm" (ngSubmit)="submitRegister()">
 
-                    <!-- NAME + EMAIL -->
+
+                    <!-- NAME AND EMAIL -->
 
                     <div class="field-grid">
 
+
+                        <!-- NAME -->
+
                         <app-form-input label="Full Name" type="text" id="name" placeholder="Your full name"
-                            autocomplete="name" formControlName="name">
+                            autocomplete="name" formControlName="name" [invalid]="registerForm.controls.name.invalid &&
+                                       registerForm.controls.name.touched" errorMessage="Enter a valid full name.">
+
                         </app-form-input>
 
 
+                        <!-- EMAIL -->
+
                         <app-form-input label="Email" type="email" id="email" placeholder="Your email address"
-                            autocomplete="email" formControlName="email">
+                            autocomplete="email" formControlName="email" [invalid]="registerForm.controls.email.invalid &&
+                                       registerForm.controls.email.touched"
+                            errorMessage="Enter a valid email address.">
+
                         </app-form-input>
 
                     </div>
 
 
-                    <!-- PHONE -->
+                    <!-- PHONE NUMBER -->
 
                     <div class="custom-field">
 
@@ -409,6 +445,8 @@
                         </div>
 
 
+                        <!-- PHONE VALIDATION -->
+
                         @if (
                         registerForm.controls.phone.invalid &&
                         registerForm.controls.phone.touched
@@ -416,9 +454,7 @@
 
                         <p class="error-message">
 
-                            @if (
-                            registerForm.controls.phone.errors?.['required']
-                            ) {
+                            @if (registerForm.controls.phone.errors?.['required']) {
 
                             Phone number is required
 
@@ -435,18 +471,30 @@
                     </div>
 
 
-                    <!-- PASSWORD + CONFIRM PASSWORD -->
+                    <!-- PASSWORD AND CONFIRM PASSWORD -->
 
                     <div class="field-grid">
 
-                        <app-form-input label="Password" type="password" id="password" placeholder="Create password"
-                            autocomplete="new-password" formControlName="password">
+
+                        <!-- PASSWORD -->
+
+                        <app-form-input label="Password" type="password" id="password"
+                            placeholder="Minimum 15 characters" autocomplete="new-password" formControlName="password"
+                            [invalid]="registerForm.controls.password.invalid &&
+                                       registerForm.controls.password.touched"
+                            errorMessage="Use at least 15 characters, including uppercase, lowercase, number and special character.">
+
                         </app-form-input>
 
 
+                        <!-- CONFIRM PASSWORD -->
+
                         <app-form-input label="Confirm Password" type="password" id="confirmPassword"
-                            placeholder="Confirm password" autocomplete="new-password"
-                            formControlName="confirmPassword">
+                            placeholder="Confirm password" autocomplete="new-password" formControlName="confirmPassword"
+                            [invalid]="registerForm.controls.confirmPassword.invalid &&
+                                       registerForm.controls.confirmPassword.touched"
+                            errorMessage="Enter the same password again.">
+
                         </app-form-input>
 
                     </div>
@@ -456,7 +504,7 @@
 
                     @if (registrationError) {
 
-                    <div class="registration-error">
+                    <div role="alert" class="registration-error">
 
                         {{ registrationError }}
 
@@ -465,9 +513,9 @@
                     }
 
 
-                    <!-- CREATE ACCOUNT -->
+                    <!-- CREATE ACCOUNT BUTTON -->
 
-                    <button type="submit" [disabled]="registerForm.invalid || isSubmitting" class="create-button">
+                    <button type="submit" [disabled]="isSubmitting" class="create-button">
 
                         <span>
 
@@ -482,7 +530,6 @@
                             }
 
                         </span>
-
 
                         <span class="arrow">
                             →

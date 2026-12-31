@@ -117,7 +117,7 @@
 
             <div>
                 <p class="text-sm font-medium text-white/55">
-                    Total Revenue
+                    Net Revenue
                 </p>
 
                 <h2 class="mt-4 text-3xl font-semibold tracking-tight">
@@ -134,7 +134,7 @@
         <div class="mt-7 flex items-center justify-between border-t border-white/10 pt-4">
 
             <p class="text-xs text-white/45">
-                Excluding cancelled orders
+                After processed refunds
             </p>
 
             <span class="text-xs text-[#E6A17F]">
@@ -304,7 +304,7 @@
 
                 <div class="flex w-fit items-center gap-1 rounded-full bg-[#F7F3EC] p-1">
 
-                    <button type="button" (click)="setRevenuePeriod('day')"
+                    <button type="button" (click)="setRevenuePeriod('day')" [disabled]="revenueLoading"
                         class="rounded-full px-4 py-2 text-xs font-medium transition"
                         [style.background]="revenuePeriod === 'day' ? '#1C1C1C' : 'transparent'"
                         [style.color]="revenuePeriod === 'day' ? '#FFFFFF' : '#6B6B6B'">
@@ -314,7 +314,7 @@
                     </button>
 
 
-                    <button type="button" (click)="setRevenuePeriod('week')"
+                    <button type="button" (click)="setRevenuePeriod('week')" [disabled]="revenueLoading"
                         class="rounded-full px-4 py-2 text-xs font-medium transition"
                         [style.background]="revenuePeriod === 'week' ? '#1C1C1C' : 'transparent'"
                         [style.color]="revenuePeriod === 'week' ? '#FFFFFF' : '#6B6B6B'">
@@ -324,7 +324,7 @@
                     </button>
 
 
-                    <button type="button" (click)="setRevenuePeriod('month')"
+                    <button type="button" (click)="setRevenuePeriod('month')" [disabled]="revenueLoading"
                         class="rounded-full px-4 py-2 text-xs font-medium transition"
                         [style.background]="revenuePeriod === 'month' ? '#1C1C1C' : 'transparent'"
                         [style.color]="revenuePeriod === 'month' ? '#FFFFFF' : '#6B6B6B'">
@@ -338,7 +338,19 @@
             </div>
 
 
-            <!-- REVENUE CHART -->
+            
+    @if (revenueLoading) {
+      <p class="text-xs text-gray-500">
+        Loading revenue...
+      </p>
+    }
+
+    @if (revenueError) {
+      <p class="text-sm text-red-600">
+        {{ revenueError }}
+      </p>
+    }
+<!-- REVENUE CHART -->
 
             <div class="h-[320px]">
 
@@ -425,11 +437,11 @@
             <div class="mb-6">
 
                 <p class="text-xs font-medium uppercase tracking-wider text-gray-400">
-                    Product Performance
+                    Inventory Status
                 </p>
 
                 <h2 class="mt-1 text-lg font-semibold text-[#1C1C1C]">
-                    Sales by Category
+                    Inventory Overview
                 </h2>
 
             </div>
@@ -450,11 +462,11 @@
                     <div class="text-center">
 
                         <p class="text-sm font-medium text-gray-500">
-                            No sales data yet
+                            No inventory data yet
                         </p>
 
                         <p class="mt-1 text-xs text-gray-400">
-                            Category sales will appear here
+                            Product statistics will appear here
                         </p>
 
                     </div>
@@ -510,7 +522,7 @@
                         </p>
 
                         <p class="mt-1 text-xs text-gray-400">
-                            {{ product.category }}
+                            Price: INR {{ product.price | number }}
                         </p>
 
                     </div>
@@ -587,7 +599,7 @@
             <div>
 
                 <p class="text-xs font-medium uppercase tracking-wider text-gray-400">
-                    Product Performance
+                    Inventory Status
                 </p>
 
                 <h2 class="mt-1 text-lg font-semibold text-[#1C1C1C]">
@@ -618,7 +630,19 @@
 
                 <div class="mb-4 flex h-32 items-center justify-center rounded-lg bg-white">
 
-                    <img [src]="getProductImage(item.product)" [alt]="item.product.name" class="h-full w-full object-contain p-3" />
+                    @if (getProductImage(item.product); as image) {
+
+  <img [src]="image"
+       [alt]="item.product.name"
+       class="h-full w-full object-contain p-3" />
+
+} @else {
+
+  <span class="text-xs text-gray-400">
+    Image unavailable
+  </span>
+
+}
 
                 </div>
 
@@ -653,7 +677,7 @@
         <div class="py-12 text-center">
 
             <p class="text-sm font-medium text-gray-500">
-                No sales data yet
+                No inventory data yet
             </p>
 
             <p class="mt-1 text-xs text-gray-400">
@@ -788,14 +812,10 @@
 
                         <td class="py-4 text-right">
 
-                            @if (order.status === 'pending') {
+                            @if (order.status.startsWith('pending')) {
 
                             <span
-                                class="inline-flex rounded-full bg-[#FCE8DC] px-3 py-1 text-xs font-medium text-[#D4552B]">
-
-                                Pending
-
-                            </span>
+                                class="inline-flex rounded-full bg-[#FCE8DC] px-3 py-1 text-xs font-medium text-[#D4552B]">{{ order.statusLabel }}</span>
 
                             } @else if (order.status === 'confirmed') {
 
@@ -818,11 +838,7 @@
                             } @else {
 
                             <span
-                                class="inline-flex rounded-full bg-[#F8ECEC] px-3 py-1 text-xs font-medium text-[#B94A48]">
-
-                                Cancelled
-
-                            </span>
+                                class="inline-flex rounded-full bg-[#F8ECEC] px-3 py-1 text-xs font-medium text-[#B94A48]">{{ order.statusLabel }}</span>
 
                             }
 
@@ -910,7 +926,7 @@
                 <div>
 
                     <p class="text-2xl font-semibold text-[#1C1C1C]">
-                        {{ lowStockProducts.length }}
+                        {{ lowStockCount }}
                     </p>
 
                     <p class="mt-1 text-xs text-gray-500">

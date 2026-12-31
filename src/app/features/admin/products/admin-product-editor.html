@@ -1,0 +1,444 @@
+<div class="min-h-screen bg-[#F7F3EC] p-6 md:p-10">
+
+    <a routerLink="/admin/products"
+        class="mb-6 inline-block font-semibold text-[#D4552B]">
+
+        Back to Products
+
+    </a>
+
+    <div class="mx-auto max-w-5xl">
+
+        <div class="mb-6 flex flex-wrap justify-between gap-4">
+
+            <h1 class="text-3xl font-semibold">
+
+                {{ isCreate
+                    ? 'Add Product'
+                    : editable
+                        ? 'Edit Product'
+                        : 'Product Details' }}
+
+            </h1>
+
+            @if (!editable && product() && !product()?.isDeleted) {
+
+                <a
+                    [routerLink]="['/admin/products/edit', id]"
+                    class="rounded-lg bg-[#D4552B] px-6 py-3 text-white">
+
+                    Edit Product
+
+                </a>
+
+            }
+
+        </div>
+
+        @if (loading()) {
+
+            <p class="py-16 text-center">Loading product...</p>
+
+        }
+
+        @else if (error()) {
+
+            <div class="rounded-xl bg-red-50 p-5 text-red-700">
+
+                {{ error() }}
+
+                <button (click)="loadProduct()" class="ml-3 underline">
+                    Retry
+                </button>
+
+            </div>
+
+        }
+
+        @else {
+
+            <!-- PRODUCT INFORMATION -->
+
+            <form
+                (ngSubmit)="save()"
+                class="mb-6 rounded-2xl bg-white p-6">
+
+                <h2 class="mb-5 text-xl font-semibold">
+                    Product Information
+                </h2>
+
+                <fieldset
+                    [disabled]="!editable || busy() || product()?.isDeleted">
+
+                    <div class="grid gap-5 sm:grid-cols-2">
+
+                        <label>
+                            Product Name
+                            <input name="name" [(ngModel)]="form.name"
+                                required maxlength="200"
+                                class="mt-2 w-full rounded-lg border p-3">
+                        </label>
+
+                        <label>
+                            Brand
+                            <input name="brand" [(ngModel)]="form.brand"
+                                required maxlength="100"
+                                class="mt-2 w-full rounded-lg border p-3">
+                        </label>
+
+                        <label>
+                            Price (INR)
+                            <input type="number" name="price"
+                                [(ngModel)]="form.price"
+                                required min="0.01" step="0.01"
+                                class="mt-2 w-full rounded-lg border p-3">
+                        </label>
+
+                        <label>
+                            Maximum Quantity
+                            <input type="number" name="maxQuantity"
+                                [(ngModel)]="form.maxQuantity"
+                                required min="1" step="1"
+                                class="mt-2 w-full rounded-lg border p-3">
+                        </label>
+
+                        <label class="sm:col-span-2">
+
+                            Category / Subcategory
+
+                            <select
+                                name="subcategory"
+                                [(ngModel)]="form.subCategoryId"
+                                required
+                                class="mt-2 w-full rounded-lg border p-3">
+
+                                <option value="">Select subcategory</option>
+
+                                @if (form.subCategoryId && !hasSelectedCategory()) {
+
+                                    <option [value]="form.subCategoryId">
+
+                                        {{ product()?.subCategory || 'Current subcategory' }}
+
+                                    </option>
+
+                                }
+
+                                @for (category of categories(); track category.id) {
+
+                                    <optgroup [label]="category.name">
+
+                                        @for (sub of category.subCategories; track sub.id) {
+
+                                            <option [value]="sub.id">
+                                                {{ sub.name }}
+                                            </option>
+
+                                        }
+
+                                    </optgroup>
+
+                                }
+
+                            </select>
+
+                        </label>
+
+                        @if (isCreate) {
+
+                            <label>
+
+                                Initial Stock
+
+                                <input type="number" name="stock"
+                                    [(ngModel)]="form.stock"
+                                    required min="0" step="1"
+                                    class="mt-2 w-full rounded-lg border p-3">
+
+                            </label>
+
+                        }
+
+                        <label class="sm:col-span-2">
+
+                            Description
+
+                            <textarea
+                                name="description"
+                                [(ngModel)]="form.description"
+                                required maxlength="3000"
+                                rows="5"
+                                class="mt-2 w-full rounded-lg border p-3">
+                            </textarea>
+
+                        </label>
+
+                    </div>
+
+                </fieldset>
+
+                @if (editable && !product()?.isDeleted) {
+
+                    <button type="submit"
+                        [disabled]="busy() || categoriesLoading()"
+                        class="mt-6 rounded-xl bg-[#D4552B] px-6 py-3 text-white">
+
+                        {{ busy() ? 'Saving...' : 'Save Product' }}
+
+                    </button>
+
+                }
+
+                @if (isCreate) {
+
+                    <p class="mt-3 text-sm text-gray-500">
+
+                        Save the product first, then upload images and add specifications.
+
+                    </p>
+
+                }
+
+            </form>
+
+
+            @if (product(); as details) {
+
+                @if (details.isDeleted) {
+
+                    <div class="rounded-xl bg-red-50 p-5 text-red-700">
+
+                        This product is deleted. Restore it from the product list
+                        before making changes.
+
+                    </div>
+
+                }
+
+                @else {
+
+                    <!-- INVENTORY -->
+
+                    <section class="mb-6 rounded-2xl bg-white p-6">
+
+                        <h2 class="mb-4 text-xl font-semibold">Inventory</h2>
+
+                        <p>Current available stock: {{ details.stock }}</p>
+
+                        <p class="mt-1 text-sm text-gray-500">
+
+                            Price: {{ details.price | currency:'INR' }}
+
+                        </p>
+
+                        <div class="mt-4 flex flex-wrap gap-3">
+
+                            <input
+                                type="number"
+                                [(ngModel)]="stockChange"
+                                placeholder="e.g. 5 or -2"
+                                class="rounded-lg border p-3">
+
+                            <button
+                                (click)="adjustStock()"
+                                [disabled]="busy()"
+                                class="rounded-lg bg-[#D4552B] px-5 py-3 text-white">
+
+                                Adjust Stock
+
+                            </button>
+
+                        </div>
+
+                    </section>
+
+
+                    <!-- PRODUCT IMAGES -->
+
+                    <section class="mb-6 rounded-2xl bg-white p-6">
+
+                        <h2 class="mb-5 text-xl font-semibold">
+
+                            Product Images
+
+                        </h2>
+
+                        <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+
+                            @for (item of images(); track item.id; let i = $index) {
+
+                                <div class="rounded-xl border p-3">
+
+                                    <img
+                                        [src]="image(item.imageUrl)"
+                                        alt="Product image"
+                                        class="h-40 w-full object-contain">
+
+                                    <div class="mt-3 text-sm">
+
+                                        {{ item.isPrimary ? 'Primary image' : 'Gallery image' }}
+
+                                    </div>
+
+                                    <div class="mt-4 flex flex-wrap gap-3 text-sm">
+
+                                        @if (!item.isPrimary) {
+
+                                            <button
+                                                [disabled]="busy()"
+                                                (click)="setPrimary(item.id)"
+                                                class="text-blue-600">
+
+                                                Set primary
+
+                                            </button>
+
+                                        }
+
+                                        <button
+                                            [disabled]="busy() || i === 0"
+                                            (click)="moveImage(i, -1)">
+
+                                            Move left
+
+                                        </button>
+
+                                        <button
+                                            [disabled]="busy() || i === images().length - 1"
+                                            (click)="moveImage(i, 1)">
+
+                                            Move right
+
+                                        </button>
+
+                                        <button
+                                            [disabled]="busy()"
+                                            (click)="deleteImage(item.id)"
+                                            class="text-red-600">
+
+                                            Delete
+
+                                        </button>
+
+                                    </div>
+
+                                </div>
+
+                            }
+
+                            @empty {
+
+                                <p class="text-gray-500">No images uploaded.</p>
+
+                            }
+
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-4">
+
+                            <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                (change)="selectImage($event)">
+
+                            <label class="flex gap-2">
+
+                                <input type="checkbox" [(ngModel)]="primaryImage">
+                                Set as primary
+
+                            </label>
+
+                            <button
+                                [disabled]="busy() || !selectedFile"
+                                (click)="uploadImage()"
+                                class="rounded-lg bg-[#D4552B] px-5 py-3 text-white">
+
+                                Upload Image
+
+                            </button>
+
+                        </div>
+
+                    </section>
+
+
+                    <!-- PRODUCT SPECIFICATIONS -->
+
+                    <section class="rounded-2xl bg-white p-6">
+
+                        <h2 class="mb-5 text-xl font-semibold">
+
+                            Specifications
+
+                        </h2>
+
+                        @for (spec of specifications(); track spec.id) {
+
+                            <div class="mb-3 flex flex-wrap gap-3">
+
+                                <input
+                                    [(ngModel)]="spec.key"
+                                    maxlength="100"
+                                    class="flex-1 rounded-lg border p-3">
+
+                                <input
+                                    [(ngModel)]="spec.value"
+                                    maxlength="500"
+                                    class="flex-1 rounded-lg border p-3">
+
+                                <button
+                                    [disabled]="busy()"
+                                    (click)="updateSpecification(spec)"
+                                    class="text-blue-600">
+
+                                    Save
+
+                                </button>
+
+                                <button
+                                    [disabled]="busy()"
+                                    (click)="removeSpecification(spec.id)"
+                                    class="text-red-600">
+
+                                    Delete
+
+                                </button>
+
+                            </div>
+
+                        }
+
+                        <div class="mt-6 flex flex-wrap gap-3">
+
+                            <input [(ngModel)]="specKey"
+                                placeholder="Specification name"
+                                maxlength="100"
+                                class="flex-1 rounded-lg border p-3">
+
+                            <input [(ngModel)]="specValue"
+                                placeholder="Value"
+                                maxlength="500"
+                                class="flex-1 rounded-lg border p-3">
+
+                            <button
+                                [disabled]="busy()"
+                                (click)="addSpecification()"
+                                class="rounded-lg bg-[#D4552B] px-5 py-3 text-white">
+
+                                Add Specification
+
+                            </button>
+
+                        </div>
+
+                    </section>
+
+                }
+
+            }
+
+        }
+
+    </div>
+
+</div>

@@ -1,149 +1,158 @@
 import {
   Component,
+  DestroyRef,
   inject,
   signal,
-  computed
+  OnInit
 } from '@angular/core';
 
+import { FormsModule } from '@angular/forms';
+import { CurrencyPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
-import { ProductService } from '../../../core/services/product/product.service';
-import { products } from '../../../core/models/product.model';
-import { PaginationComponent } from '../../../shared/pagination/pagination';
-import { ToastService } from '../../../core/services/toast/toast';
+import {
+  takeUntilDestroyed
+} from '@angular/core/rxjs-interop';
+
+import { finalize } from 'rxjs';
+
+import {
+  AdminProduct,
+  ProductCategory
+} from '../../../core/models/admin-product.model';
+
+import {
+  AdminProductApiService
+} from '../../../core/services/product/admin-product-api.service';
+
+import {
+  resolveProductImageUrl
+} from '../../../core/utils/product-image-url';
+
+import {
+  ToastService
+} from '../../../core/services/toast/toast';
 
 
 @Component({
   selector: 'app-products',
+  standalone: true,
+
   imports: [
-    RouterLink,
-    PaginationComponent
+    FormsModule,
+    CurrencyPipe,
+    RouterLink
   ],
+
   templateUrl: './products.component.html',
-  styleUrl: './products.component.css',
+
+  styleUrl: './products.component.css'
 })
-export class ProductsComponent {
+export class ProductsComponent implements OnInit {
 
-  private productService = inject(ProductService);
+  private readonly api = inject(AdminProductApiService);
 
-  private toastService = inject(ToastService);
+  private readonly toast = inject(ToastService);
 
+  private readonly destroyRef = inject(DestroyRef);
 
-  products = signal<products[]>([]);
+  products = signal<AdminProduct[]>([]);
 
-  loading = false;
+  categories = signal<ProductCategory[]>([]);
 
-  error = '';
+  loading = signal(false);
 
+  busy = signal(false);
 
-  searchTerm = signal('');
+  error = signal('');
 
-  selectedCategory = signal('all');
+  page = signal(1);
 
+  totalPages = signal(0);
 
-  deleteMenuId =
-    signal<string | number | null>(null);
+  totalCount = signal(0);
 
-  productToDelete =
-    signal<products | null>(null);
+  search = '';
 
-  showDeleteModal = signal(false);
+  categoryId = '';
 
+  deletedFilter = 'active';
 
-  filteredProducts = computed(() => {
-
-    const search =
-      this.searchTerm()
-        .toLowerCase()
-        .trim();
-
-    const category =
-      this.selectedCategory();
-
-
-    return this.products().filter(product => {
-
-      const matchesSearch =
-        !search ||
-        product.name
-          .toLowerCase()
-          .includes(search) ||
-
-        product.category
-          .toLowerCase()
-          .includes(search) ||
-
-        product.subcategory
-          .toLowerCase()
-          .includes(search) ||
-
-        product.brand
-          .toLowerCase()
-          .includes(search);
-
-
-      const matchesCategory =
-        category === 'all' ||
-        product.category === category;
-
-
-      return (
-        matchesSearch &&
-        matchesCategory
-      );
-
-    });
-
-  });
+  stockFilter = 'all';
 
 
   ngOnInit(): void {
+
+    this.api.getCategories()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+
+        next: items => this.categories.set(items),
+
+        error: () => this.toast.error(
+          'Unable to load categories.'
+        )
+
+      });
 
     this.loadProducts();
 
   }
 
 
-  loadProducts(): void {
+  loadProducts(page = 1): void {
 
-    this.loading = true;
+    if (this.loading()) return;
 
-    this.error = '';
+    this.loading.set(true);
 
+    this.error.set('');
 
-    this.productService
-      .getProducts()
+    this.products.set([]);
+
+    this.api.getProducts({
+
+      search: this.search.trim(),
+
+      categoryId: this.categoryId || undefined,
+
+      isDeleted: this.deletedFilter === 'all'
+        ? undefined
+        : this.deletedFilter === 'deleted',
+
+      inStock: this.stockFilter === 'all'
+        ? undefined
+        : this.stockFilter === 'in',
+
+      pageNumber: page,
+
+      pageSize: 10
+
+    })
+      .pipe(
+
+        takeUntilDestroyed(this.destroyRef),
+
+        finalize(() => this.loading.set(false))
+
+      )
       .subscribe({
 
-        next: (products) => {
+        next: result => {
 
-          // Reverse the existing product order
-          // so the previous last page becomes page 1
+          this.products.set(result.items);
 
-          const productList =
-            [...products].reverse();
+          this.page.set(result.pageNumber);
 
+          this.totalPages.set(result.totalPages);
 
-          this.products.set(
-            productList
-          );
-
-          this.loading = false;
+          this.totalCount.set(result.totalCount);
 
         },
 
-
         error: () => {
 
-          this.error =
-            'Failed to load products.';
-
-          this.loading = false;
-
-
-          this.toastService.error(
-            'Failed to load products.'
-          );
+          this.error.set('Unable to retrieve products.');
 
         }
 
@@ -152,69 +161,45 @@ export class ProductsComponent {
   }
 
 
-  toggleDeleteMenu(
-    productId: string | number
-  ): void {
+  toggleDeleted(product: AdminProduct): void {
 
-    if (
-      this.deleteMenuId() === productId
-    ) {
+    if (this.busy() || this.loading()) return;
 
-      this.deleteMenuId.set(null);
+    const action = product.isDeleted
+      ? 'restore'
+      : 'soft delete';
 
-    } else {
+    if (!window.confirm(`${action}: ${product.name}?`)) return;
 
-      this.deleteMenuId.set(productId);
+    this.busy.set(true);
 
-    }
+    const request$ = product.isDeleted
 
-  }
+      ? this.api.restoreProduct(product.id)
 
+      : this.api.deleteProduct(product.id);
 
-  softDeleteProduct(
-    product: products
-  ): void {
+    request$
+      .pipe(
 
-    const updatedProduct: products = {
+        takeUntilDestroyed(this.destroyRef),
 
-      ...product,
+        finalize(() => this.busy.set(false))
 
-      isDeleted: true
-
-    };
-
-
-    this.productService
-      .updateProduct(
-        String(product.id),
-        updatedProduct
       )
       .subscribe({
 
         next: () => {
 
-          this.deleteMenuId.set(null);
+          this.toast.success('Product status updated.');
 
-
-          this.toastService.success(
-            'Product deleted successfully.'
-          );
-
-
-          this.loadProducts();
+          this.loadProducts(1);
 
         },
 
-
         error: () => {
 
-          this.error =
-            'Failed to delete product.';
-
-
-          this.toastService.error(
-            'Failed to delete product.'
-          );
+          this.toast.error('Unable to update product status.');
 
         }
 
@@ -223,150 +208,9 @@ export class ProductsComponent {
   }
 
 
-  restoreProduct(
-    product: products
-  ): void {
+  image(url: string | null): string {
 
-    const updatedProduct: products = {
-
-      ...product,
-
-      isDeleted: false
-
-    };
-
-
-    this.productService
-      .updateProduct(
-        String(product.id),
-        updatedProduct
-      )
-      .subscribe({
-
-        next: () => {
-
-          this.toastService.success(
-            'Product restored successfully.'
-          );
-
-
-          this.loadProducts();
-
-        },
-
-
-        error: () => {
-
-          this.error =
-            'Failed to restore product.';
-
-
-          this.toastService.error(
-            'Failed to restore product.'
-          );
-
-        }
-
-      });
-
-  }
-
-
-  openPermanentDeleteModal(
-    product: products
-  ): void {
-
-    this.deleteMenuId.set(null);
-
-    this.productToDelete.set(product);
-
-    this.showDeleteModal.set(true);
-
-  }
-
-
-  closeDeleteModal(): void {
-
-    this.showDeleteModal.set(false);
-
-    this.productToDelete.set(null);
-
-  }
-
-
-  permanentDeleteProduct(): void {
-
-    const product =
-      this.productToDelete();
-
-
-    if (!product) {
-
-      return;
-
-    }
-
-
-    this.productService
-      .deleteProduct(
-        String(product.id)
-      )
-      .subscribe({
-
-        next: () => {
-
-          this.products.update(
-            products =>
-              products.filter(
-                p => p.id !== product.id
-              )
-          );
-
-
-          this.toastService.success(
-            'Product permanently deleted.'
-          );
-
-
-          this.closeDeleteModal();
-
-        },
-
-
-        error: () => {
-
-          this.error =
-            'Failed to permanently delete product.';
-
-
-          this.toastService.error(
-            'Failed to permanently delete product.'
-          );
-
-
-          this.closeDeleteModal();
-
-        }
-
-      });
-
-  }
-
-
-  getProductImage(
-    product: products
-  ): string {
-
-    if (
-      Array.isArray(product.image)
-    ) {
-
-      return product.image[0] || '';
-
-    }
-
-
-    return product.image;
+    return resolveProductImageUrl(url ?? '') ?? '';
 
   }
 

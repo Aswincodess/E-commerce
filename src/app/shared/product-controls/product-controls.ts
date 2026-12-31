@@ -5,7 +5,13 @@ import {
   signal
 } from '@angular/core';
 
+import { inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map, catchError, of } from 'rxjs';
 
+import {
+  ProductApiService
+} from '../../core/services/product/product-api.service';
 export interface ProductFilters {
 
   category: string;
@@ -27,7 +33,31 @@ export interface ProductFilters {
 })
 export class ProductControlsComponent {
 
+  private productApi = inject(ProductApiService);
 
+  categoryLoadFailed = signal(false);
+
+  categoryOptions = toSignal(
+    this.productApi.getCategories().pipe(
+
+      map(categories =>
+        [...new Set(
+          categories.flatMap(category =>
+            category.subCategories.map(sub =>
+              sub.name
+            )
+          )
+        )].sort()
+      ),
+
+      catchError(() => {
+        this.categoryLoadFailed.set(true);
+        return of([] as string[]);
+      })
+
+    ),
+    { initialValue: [] as string[] }
+  );
   // Send all filter values to parent
 
   filtersChange =

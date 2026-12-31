@@ -1,5 +1,5 @@
 export interface products {
-    id: number;
+    id: string | number;
     name: string;
     price: number;
     image: string | string[];

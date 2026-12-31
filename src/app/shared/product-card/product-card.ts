@@ -136,9 +136,7 @@ export class ProductCard {
         );
 
 
-        this.toastService.success(
-          'Added to cart'
-        );
+        
 
       });
 
@@ -178,9 +176,7 @@ export class ProductCard {
               productId: this.product.id
             })
           );
-          this.toastService.success(
-            'Removed from wishlist'
-          );
+          
 
 
         } else {
@@ -193,9 +189,7 @@ export class ProductCard {
               productId: this.product.id
             })
           );
-          this.toastService.success(
-            'Added to wishlist'
-          );
+          
 
         }
 

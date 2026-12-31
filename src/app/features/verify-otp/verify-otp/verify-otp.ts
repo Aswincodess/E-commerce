@@ -1,17 +1,41 @@
-import { Component, inject, OnDestroy, OnInit } from '@angular/core';
-import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import {
+  Component,
+  inject,
+  OnInit,
+  OnDestroy,
+  DestroyRef
+} from '@angular/core';
+
+import {
+  FormControl,
+  ReactiveFormsModule,
+  Validators
+} from '@angular/forms';
+
+import {
+  Router,
+  RouterLink
+} from '@angular/router';
+
+import {
+  takeUntilDestroyed
+} from '@angular/core/rxjs-interop';
+
+import { finalize } from 'rxjs';
 
 import { Auth } from '../../../core/services/auth/auth.service';
-import { ToastService } from '../../../core/services/toast/toast';
-import { EmailOtpService } from '../../../core/services/email-otp/email-otp';
+
+import {
+  ToastService
+} from '../../../core/services/toast/toast';
 
 
 @Component({
   selector: 'app-verify-otp',
 
   imports: [
-    ReactiveFormsModule
+    ReactiveFormsModule,
+    RouterLink
   ],
 
   templateUrl: './verify-otp.html',
@@ -22,19 +46,25 @@ import { EmailOtpService } from '../../../core/services/email-otp/email-otp';
 
 export class VerifyOtp implements OnInit, OnDestroy {
 
-  private auth = inject(Auth);
+  private readonly auth = inject(Auth);
 
-  private router = inject(Router);
+  private readonly router = inject(Router);
 
-  private toastService = inject(ToastService);
+  private readonly toastService = inject(ToastService);
 
-  private emailOtpService = inject(EmailOtpService);
+  private readonly destroyRef = inject(DestroyRef);
 
 
-  otp = new FormControl('', [
-    Validators.required,
-    Validators.pattern(/^[0-9]{6}$/)
-  ]);
+  otp = new FormControl('', {
+
+    nonNullable: true,
+
+    validators: [
+      Validators.required,
+      Validators.pattern(/^[0-9]{6}$/)
+    ]
+
+  });
 
 
   email = '';
@@ -45,30 +75,42 @@ export class VerifyOtp implements OnInit, OnDestroy {
 
   isSubmitting = false;
 
+  isResending = false;
+
   canResend = false;
 
-  private timer: ReturnType<typeof setInterval> | null = null;
 
+  private timer: ReturnType<typeof setInterval>
+    | null = null;
+
+
+  // INITIALIZATION
 
   ngOnInit(): void {
 
-    const pendingRegistration =
-      sessionStorage.getItem('pendingRegistration');
+    // Remove legacy browser-side registration and OTP data
+
+    sessionStorage.removeItem('pendingRegistration');
+
+    sessionStorage.removeItem('emailOtp');
+
+    sessionStorage.removeItem('emailOtpExpiry');
 
 
-    if (!pendingRegistration) {
+    const pendingEmail =
+      sessionStorage.getItem('pendingVerificationEmail');
+
+
+    if (!pendingEmail) {
 
       this.router.navigate(['/register']);
 
       return;
+
     }
 
 
-    const user =
-      JSON.parse(pendingRegistration);
-
-
-    this.email = user.email;
+    this.email = pendingEmail;
 
 
     this.startTimer();
@@ -76,9 +118,7 @@ export class VerifyOtp implements OnInit, OnDestroy {
   }
 
 
-  // =========================
-  // TIMER
-  // =========================
+  // RESEND COOLDOWN TIMER
 
   startTimer(): void {
 
@@ -90,14 +130,18 @@ export class VerifyOtp implements OnInit, OnDestroy {
     this.canResend = false;
 
 
+    const endTime = Date.now() + 60000;
+
+
     this.timer = setInterval(() => {
 
-      this.timeLeft--;
+      this.timeLeft = Math.max(
+        0,
+        Math.ceil((endTime - Date.now()) / 1000)
+      );
 
 
-      if (this.timeLeft <= 0) {
-
-        this.timeLeft = 0;
+      if (this.timeLeft === 0) {
 
         this.canResend = true;
 
@@ -110,9 +154,11 @@ export class VerifyOtp implements OnInit, OnDestroy {
   }
 
 
+  // STOP TIMER
+
   stopTimer(): void {
 
-    if (this.timer) {
+    if (this.timer !== null) {
 
       clearInterval(this.timer);
 
@@ -123,11 +169,16 @@ export class VerifyOtp implements OnInit, OnDestroy {
   }
 
 
-  // =========================
   // VERIFY OTP
-  // =========================
 
   verifyOtp(): void {
+
+    if (
+      this.isSubmitting ||
+      this.isResending ||
+      !this.email
+    ) return;
+
 
     this.otpError = '';
 
@@ -137,207 +188,160 @@ export class VerifyOtp implements OnInit, OnDestroy {
       this.otp.markAsTouched();
 
       return;
+
     }
-
-
-    if (this.emailOtpService.isOtpExpired()) {
-
-      this.otpError =
-        'OTP has expired. Please request a new OTP.';
-
-      this.canResend = true;
-
-      return;
-    }
-
-
-    const enteredOtp =
-      this.otp.value!;
-
-
-    const isValid =
-      this.emailOtpService.verifyOtp(
-        enteredOtp
-      );
-
-
-    if (!isValid) {
-
-      this.otpError =
-        'Invalid OTP. Please try again.';
-
-      return;
-    }
-
-
-    const pendingRegistration =
-      sessionStorage.getItem(
-        'pendingRegistration'
-      );
-
-
-    if (!pendingRegistration) {
-
-      this.otpError =
-        'Registration session expired. Please register again.';
-
-      return;
-    }
-
-
-    const user =
-      JSON.parse(pendingRegistration);
 
 
     this.isSubmitting = true;
 
 
-    this.auth.register(user).subscribe({
+    this.auth.verifyOtp(
+      this.email,
+      this.otp.value
+    )
+      .pipe(
 
-      next: () => {
+        takeUntilDestroyed(this.destroyRef),
 
-        this.isSubmitting = false;
+        finalize(() => {
+          this.isSubmitting = false;
+        })
 
+      )
+      .subscribe({
 
-        this.emailOtpService.clearOtp();
+        next: response => {
 
+          this.stopTimer();
 
-        sessionStorage.removeItem(
-          'pendingRegistration'
-        );
-
-
-        this.toastService.success(
-          'Email verified and account created successfully'
-        );
-
-
-        this.router.navigate(
-          ['/login']
-        );
-
-      },
-
-
-      error: (error) => {
-
-        this.isSubmitting = false;
-
-
-        console.error(
-          'Registration failed:',
-          error
-        );
-
-
-        if (error.status === 409) {
-
-          this.otpError =
-            'An account with this email already exists.';
-
-          this.emailOtpService.clearOtp();
 
           sessionStorage.removeItem(
-            'pendingRegistration'
+            'pendingVerificationEmail'
           );
 
-          return;
+
+          this.toastService.success(
+
+            response.message ||
+            'Email verified successfully.'
+
+          );
+
+
+          this.router.navigate(
+            ['/login'],
+            { replaceUrl: true }
+          );
+
+        },
+
+
+        error: error => {
+
+          if (error.status === 429) {
+
+            this.otpError =
+              'Too many requests. Please try again later.';
+
+            return;
+
+          }
+
+
+          this.otpError =
+
+            error.error?.message ||
+
+            error.error?.detail ||
+
+            'Unable to verify OTP. Please try again.';
+
         }
-
-
-        this.otpError =
-          'Unable to create your account. Please try again.';
-
-      }
-
-    });
-
-  }
-
-
-  // =========================
-  // RESEND OTP
-  // =========================
-
-  resendOtp(): void {
-
-    if (!this.canResend) {
-      return;
-    }
-
-
-    const pendingRegistration =
-      sessionStorage.getItem(
-        'pendingRegistration'
-      );
-
-
-    if (!pendingRegistration) {
-
-      this.router.navigate(['/register']);
-
-      return;
-    }
-
-
-    const user =
-      JSON.parse(pendingRegistration);
-
-
-    const newOtp =
-      this.emailOtpService.generateOtp();
-
-
-    this.emailOtpService.saveOtp(
-      newOtp
-    );
-
-
-    this.isSubmitting = true;
-
-    this.otpError = '';
-
-
-    this.emailOtpService
-      .sendOtp(
-        user.name,
-        user.email,
-        newOtp
-      )
-
-      .then(() => {
-
-        this.isSubmitting = false;
-
-        this.otp.reset();
-
-        this.startTimer();
-
-
-        this.toastService.success(
-          'New OTP sent to your email'
-        );
-
-      })
-
-      .catch((error) => {
-
-        this.isSubmitting = false;
-
-
-        console.error(
-          'Resend OTP failed:',
-          error
-        );
-
-
-        this.otpError =
-          'Unable to resend OTP. Please try again.';
 
       });
 
   }
 
+
+  // RESEND OTP
+
+  resendOtp(): void {
+
+    if (
+      !this.canResend ||
+      this.isSubmitting ||
+      this.isResending ||
+      !this.email
+    ) return;
+
+
+    this.isResending = true;
+
+    this.otpError = '';
+
+
+    this.auth.resendOtp(this.email)
+
+      .pipe(
+
+        takeUntilDestroyed(this.destroyRef),
+
+        finalize(() => {
+          this.isResending = false;
+        })
+
+      )
+
+      .subscribe({
+
+        next: response => {
+
+          this.otp.reset();
+
+          this.startTimer();
+
+
+          this.toastService.success(
+
+            response.message ||
+
+            'Verification code requested. Check your email.'
+
+          );
+
+        },
+
+
+        error: error => {
+
+          if (error.status === 429) {
+
+            this.startTimer();
+
+            this.otpError =
+              'Too many requests. Please try again later.';
+
+            return;
+
+          }
+
+
+          this.otpError =
+
+            error.error?.message ||
+
+            error.error?.detail ||
+
+            'Unable to resend OTP. Please try again.';
+
+        }
+
+      });
+
+  }
+
+
+  // CLEANUP
 
   ngOnDestroy(): void {
 

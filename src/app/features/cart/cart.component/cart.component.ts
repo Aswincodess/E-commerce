@@ -1,10 +1,11 @@
+import { selectCanCheckout, selectCartLoading, selectCartError } from '../../../store/carts/cart.selectors';
 import { Component, inject } from '@angular/core';
 
 import { Store } from '@ngrx/store';
 
 import {
   selectCartProducts,
-  selectCartTotal
+  selectCartTotalAmount
 } from '../../../store/carts/cart.selectors';
 
 import { AsyncPipe } from '@angular/common';
@@ -36,6 +37,10 @@ import { take } from 'rxjs';
 })
 export class CartComponent {
 
+  canCheckout$ = inject(Store).select(selectCanCheckout);
+  cartLoading$ = inject(Store).select(selectCartLoading);
+  cartError$ = inject(Store).select(selectCartError);
+
   private store = inject(Store);
   private toastService = inject(ToastService);
 
@@ -43,10 +48,10 @@ export class CartComponent {
     this.store.select(selectCartProducts);
 
   cartTotal$ =
-    this.store.select(selectCartTotal);
+    this.store.select(selectCartTotalAmount);
 
 
-  increase(productId: number) {
+  increase(productId: string | number) {
 
     this.cartProducts$
       .pipe(take(1))
@@ -104,7 +109,7 @@ export class CartComponent {
   }
 
 
-  decrease(productId: number) {
+  decrease(productId: string | number) {
 
     this.store.dispatch(
       decreaseQuantity({ productId })
@@ -112,15 +117,13 @@ export class CartComponent {
   }
 
 
-  remove(productId: number) {
+  remove(productId: string | number) {
 
     this.store.dispatch(
       removeFromCart({ productId })
     );
 
-    this.toastService.success(
-      'Item removed from cart'
-    );
+    
   }
 
 
@@ -129,9 +132,7 @@ export class CartComponent {
     this.store.dispatch(
       clearCart()
     );
-    this.toastService.success(
-      'Cart cleared successfully'
-    );
+    
 
   }
 

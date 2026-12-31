@@ -80,11 +80,11 @@
                         </p>
 
                         <p class="mt-1 text-xl font-semibold text-[#111111]">
-                            #{{ order.id }}
+                            #{{ order.orderId }}
                         </p>
 
                         <p class="mt-1 text-sm text-gray-500">
-                            {{ order.createdAt }}
+                            {{ order.createdAt | date:'medium' }}
                         </p>
 
                     </div>
@@ -92,60 +92,115 @@
 
                     <!-- STATUS -->
 
-                    <div>
+<div>
 
-                        @if (order.status === 'pending') {
+    <span
+        [class]="statusClass(order.status)"
+        class="inline-flex rounded-full px-4 py-2 text-xs font-semibold">
 
-                        <span
-                            class="inline-flex rounded-full bg-yellow-100 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-yellow-700">
+        {{ order.status }}
 
-                            Pending
+    </span>
 
-                        </span>
+</div>
 
-                        }
+</div>
 
-                        @else if (order.status === 'confirmed') {
+</div>
 
-                        <span
-                            class="inline-flex rounded-full bg-blue-100 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-blue-700">
+<!-- CANCELLATION MANAGEMENT -->
 
-                            Confirmed
+<div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
 
-                        </span>
+    <h2 class="text-base font-semibold text-[#111111]">
 
-                        }
+        Cancellation and Refund
 
-                        @else if (order.status === 'delivered') {
+    </h2>
 
-                        <span
-                            class="inline-flex rounded-full bg-green-100 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-green-700">
+    @if (cancellation(); as result) {
 
-                            Delivered
+        <div class="mt-4 space-y-3 text-sm">
 
-                        </span>
+            <p>Order status: {{ result.status }}</p>
 
-                        }
+            <p>Refund status: {{ result.refundStatus }}</p>
 
-                        @else {
+            <p>
+                Refund amount:
+                {{ result.refundAmount | currency:order.currency }}
+            </p>
 
-                        <span
-                            class="inline-flex rounded-full bg-red-100 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-red-700">
+            <p>Reason: {{ result.reason }}</p>
 
-                            Cancelled
+            @if (result.razorpayRefundId) {
 
-                        </span>
+                <p class="break-all text-gray-500">
 
-                        }
+                    Refund ID: {{ result.razorpayRefundId }}
 
-                    </div>
+                </p>
 
-                </div>
+            }
 
-            </div>
+        </div>
 
+    }
 
-            <!-- CUSTOMER + SHIPPING -->
+    @if (cancellationError()) {
+
+        <p class="mt-3 text-sm text-red-600">
+
+            {{ cancellationError() }}
+
+        </p>
+
+    }
+
+    @if (canCancel(order.status)) {
+
+        <textarea
+            [value]="reason()"
+            (input)="reason.set($any($event.target).value)"
+            maxlength="500"
+            rows="3"
+            placeholder="Enter the reason for cancellation"
+            class="mt-4 w-full rounded-xl border p-3 text-sm">
+        </textarea>
+
+        <button
+            (click)="cancelOrder()"
+            [disabled]="cancelling() || reason().trim().length < 5"
+            class="mt-4 rounded-xl border border-red-200 px-5 py-3 text-sm font-semibold text-red-700 disabled:opacity-50">
+
+            {{ cancelling() ? 'Processing...' : 'Cancel Order' }}
+
+        </button>
+
+    }
+
+    @else if (!cancellation()) {
+
+        <p class="mt-3 text-sm text-gray-500">
+
+            Cancellation is not currently available for this order.
+
+        </p>
+
+    }
+
+    <button
+        (click)="loadOrder()"
+        [disabled]="cancelling() || loading()"
+        class="mt-4 block text-sm font-semibold text-[#D4552B]">
+
+        Refresh order status
+
+    </button>
+
+</div>
+
+<!-- CUSTOMER + SHIPPING -->
 
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
 
@@ -228,7 +283,7 @@
 
                             {{ order.city }}, {{ order.state }}<br>
 
-                            PIN: {{ order.pincode }}
+                            PIN: {{ order.postalCode }}
 
                         </p>
 
@@ -270,14 +325,14 @@
 
                         <div class="flex items-center gap-4">
 
-                            <img [src]="item.image" [alt]="item.name"
+                            <img [src]="getImage(item.imageUrl)" [alt]="item.productName"
                                 class="h-20 w-20 rounded-xl bg-gray-50 object-contain">
 
 
                             <div>
 
                                 <p class="text-sm font-semibold text-[#111111]">
-                                    {{ item.name }}
+                                    {{ item.productName }}
                                 </p>
 
                                 <p class="mt-1 text-xs text-gray-500">
@@ -298,11 +353,11 @@
                         <div class="text-left sm:text-right">
 
                             <p class="text-sm font-medium text-[#111111]">
-                                ₹{{ item.price }}
+                                ₹{{ item.unitPrice }}
                             </p>
 
                             <p class="mt-1 text-xs text-gray-500">
-                                ₹{{ item.price }} × {{ item.quantity }}
+                                ₹{{ item.unitPrice }} × {{ item.quantity }}
                             </p>
 
                         </div>
@@ -323,29 +378,43 @@
 
                 <!-- PAYMENT -->
 
-                <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+<div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
 
-                    <h2 class="text-base font-semibold text-[#111111]">
-                        Payment Information
-                    </h2>
+    <h2 class="text-base font-semibold text-[#111111]">
+        Payment Information
+    </h2>
 
+    <p class="mt-4 text-sm">
+        Status: {{ order.paymentStatus }}
+    </p>
 
-                    <div class="mt-5">
+    @for (payment of order.payments; track payment.paymentId) {
 
-                        <p class="text-xs text-gray-500">
-                            Payment Method
-                        </p>
+        <div class="mt-4 space-y-2 border-t pt-4 text-sm">
 
-                        <p class="mt-1 text-sm font-medium text-[#111111]">
-                            {{ order.paymentMethod }}
-                        </p>
+            <p>Provider: Razorpay</p>
 
-                    </div>
+            <p>Status: {{ payment.status }}</p>
 
-                </div>
+            <p>Amount: {{ payment.amount | currency:payment.currency }}</p>
 
+            @if (payment.razorpayPaymentId) {
 
-                <!-- TOTAL -->
+                <p class="break-all text-gray-500">
+
+                    Payment ID: {{ payment.razorpayPaymentId }}
+
+                </p>
+
+            }
+
+        </div>
+
+    }
+
+</div>
+
+<!-- TOTAL -->
 
                 <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
 
@@ -354,7 +423,7 @@
                     </p>
 
                     <p class="mt-2 text-3xl font-semibold text-[#111111]">
-                        ₹{{ order.total }}
+                        ₹{{ order.totalAmount }}
                     </p>
 
                 </div>

@@ -1,496 +1,259 @@
-<!-- TOP CONTROLS -->
+<div class="min-h-screen bg-[#F7F3EC] p-6">
 
-<div class="mb-6 flex flex-col gap-4">
-
-    <!-- Header + Add Product -->
-
-    <div class="flex items-center justify-between">
+    <div class="mb-6 flex flex-wrap justify-between gap-4">
 
         <div>
-
-            <h1 class="text-xl font-semibold text-[#111111]">
-                Products
-            </h1>
-
-            <p class="mt-1 text-sm text-gray-500">
-                Manage your store products
+            <h1 class="text-3xl font-semibold">Products</h1>
+            <p class="mt-2 text-gray-500">
+                {{ totalCount() }} matching products
             </p>
-
         </div>
 
+        <a
+            routerLink="/admin/products/add"
+            class="rounded-xl bg-[#D4552B] px-6 py-3 text-white">
 
-        <!-- Add Product -->
-
-        <a routerLink="/admin/products/add"
-            class="rounded-lg bg-[#111111] px-4 py-2.5 text-sm font-medium text-white hover:bg-gray-800">
-
-            + Add Product
+            Add Product
 
         </a>
 
     </div>
 
+    <form
+        (ngSubmit)="loadProducts(1)"
+        class="mb-6 flex flex-wrap gap-3 rounded-xl bg-white p-5">
 
-    <!-- Search + Category -->
+        <input
+            name="search"
+            [(ngModel)]="search"
+            maxlength="200"
+            placeholder="Search products"
+            class="flex-1 rounded-lg border p-3">
 
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <select name="category" [(ngModel)]="categoryId"
+            class="rounded-lg border p-3">
 
-        <!-- Search -->
+            <option value="">All categories</option>
 
-        <input type="text" placeholder="Search products..." (input)="searchTerm.set($any($event.target).value)"
-            class="w-full max-w-md rounded-lg border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-gray-400">
+            @for (category of categories(); track category.id) {
 
+                <option [value]="category.id">
+                    {{ category.name }}
+                </option>
 
-        <!-- Category Filter -->
-
-        <select [value]="selectedCategory()" (change)="selectedCategory.set($any($event.target).value)"
-            class="w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-gray-400 sm:w-56">
-
-            <option value="all">
-                All Categories
-            </option>
-
-            <option value="Furniture">
-                Furniture
-            </option>
-
-            <option value="Computers & Displays">
-                Computers & Displays
-            </option>
-
-            <option value="Peripherals">
-                Peripherals
-            </option>
-
-            <option value="Networking">
-                Networking
-            </option>
-
-            <option value="Power">
-                Power
-            </option>
-
-            <option value="Office">
-                Office
-            </option>
-
-            <option value="Security">
-                Security
-            </option>
+            }
 
         </select>
 
-    </div>
+        <select name="status" [(ngModel)]="deletedFilter"
+            class="rounded-lg border p-3">
 
-</div>
+            <option value="active">Not deleted</option>
+            <option value="deleted">Deleted</option>
+            <option value="all">All statuses</option>
 
+        </select>
 
-<!-- PRODUCTS -->
+        <select name="stock" [(ngModel)]="stockFilter"
+            class="rounded-lg border p-3">
 
-@if (filteredProducts().length > 0) {
+            <option value="all">All stock</option>
+            <option value="in">In stock</option>
+            <option value="out">Out of stock</option>
 
-<div class="flex flex-col">
+        </select>
 
-    <!-- PRODUCTS TABLE -->
-<div class="overflow-visible rounded-xl border border-gray-200 bg-white">
+        <button
+            type="submit"
+            [disabled]="busy() || loading()"
+            class="rounded-lg bg-[#D4552B] px-5 py-3 text-white">
 
-        <table class="w-full">
+            Search / Filter
 
-            <!-- TABLE HEADER -->
+        </button>
 
-            <thead class="border-b border-gray-100 bg-gray-50">
+    </form>
 
-                <tr class="text-left text-xs font-medium uppercase tracking-wide text-gray-500">
+    @if (loading()) {
 
-                    <th class="px-6 py-4">
-                        Product
-                    </th>
+        <p class="py-16 text-center">Loading products...</p>
 
-                    <th class="px-6 py-4">
-                        Category
-                    </th>
+    }
 
-                    <th class="px-6 py-4">
-                        Price
-                    </th>
+    @else if (error()) {
 
-                    <th class="px-6 py-4">
-                        Stock
-                    </th>
+        <div class="rounded-xl bg-red-50 p-5 text-red-700">
 
-                    <th class="px-6 py-4">
-                        Status
-                    </th>
+            {{ error() }}
 
-                    <th class="px-6 py-4 text-right">
-                        Actions
-                    </th>
+            <button (click)="loadProducts(1)" class="underline">
+                Retry
+            </button>
 
-                </tr>
+        </div>
 
-            </thead>
+    }
 
+    @else {
 
-            <!-- TABLE BODY -->
+        <div class="overflow-x-auto rounded-xl bg-white">
 
-            <tbody class="divide-y divide-gray-100">
+            <table class="w-full text-left text-sm">
 
-                @for (
-                product of pagination.paginatedItems();
-                track product.id
-                ) {
+                <thead class="bg-gray-50">
 
-                <tr class="text-sm">
+                    <tr>
+                        <th class="p-4">Product</th>
+                        <th class="p-4">Category</th>
+                        <th class="p-4">Price</th>
+                        <th class="p-4">Stock</th>
+                        <th class="p-4">Status</th>
+                        <th class="p-4">Actions</th>
+                    </tr>
 
+                </thead>
 
-                    <!-- Product -->
+                <tbody>
 
-                    <td class="px-6 py-4">
+                    @for (product of products(); track product.id) {
 
-                        <div class="flex items-center gap-4">
+                        <tr class="border-t">
 
-                        <img [src]="getProductImage(product)" [alt]="product.name" class="h-14 w-14 rounded-lg object-contain">
+                            <td class="p-4">
 
+                                <div class="flex items-center gap-3">
 
-                            <div>
+                                    @if (image(product.imageUrl)) {
 
-                                <p class="font-medium text-[#111111]">
+                                        <img
+                                            [src]="image(product.imageUrl)"
+                                            [alt]="product.name"
+                                            loading="lazy"
+                                            class="h-16 w-16 rounded-lg object-contain">
 
-                                    {{ product.name }}
+                                    }
 
-                                </p>
+                                    <div>
+                                        <p class="font-semibold">{{ product.name }}</p>
+                                        <p class="text-gray-500">{{ product.brand }}</p>
+                                    </div>
 
+                                </div>
 
-                                <p class="mt-1 text-xs text-gray-500">
+                            </td>
 
-                                    {{ product.brand }}
+                            <td class="p-4">{{ product.category }}</td>
 
-                                </p>
-
-                            </div>
-
-                        </div>
-
-                    </td>
-
-
-                    <!-- Category -->
-
-                    <td class="px-6 py-4 text-gray-600">
-
-                        {{ product.category }}
-
-                    </td>
-
-
-                    <!-- Price -->
-
-                    <td class="px-6 py-4 font-medium text-[#111111]">
-
-                        ₹{{ product.price }}
-
-                    </td>
-
-
-                    <!-- Stock -->
-
-                    <td class="px-6 py-4 text-gray-600">
-
-                        {{ product.stock }}
-
-                    </td>
-
-
-                    <!-- Status -->
-
-                    <td class="px-6 py-4">
-
-                        @if (product.isDeleted) {
-
-                        <span class="rounded-full bg-red-100 px-3 py-1 text-xs font-medium text-red-700">
-
-                            Deleted
-
-                        </span>
-
-                        }
-
-                        @else if (product.stock === 0) {
-
-                        <span class="rounded-full bg-red-100 px-3 py-1 text-xs font-medium text-red-700">
-
-                            Out of Stock
-
-                        </span>
-
-                        }
-
-                        @else if (product.stock <= 5) { <span
-                            class="rounded-full bg-yellow-100 px-3 py-1 text-xs font-medium text-yellow-700">
-
-                            Low Stock
-
-                            </span>
-
-                            }
-
-                            @else {
-
-                            <span class="rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-700">
-
-                                In Stock
-
-                            </span>
-
-                            }
-
-                    </td>
-
-
-                    <!-- Actions -->
-
-                    <td class="px-6 py-4">
-
-                        <div class="flex justify-end gap-2">
-
-
-                            <!-- Edit -->
-
-                            <a [routerLink]="[
-                                            '/admin/products/edit',
-                                            product.id
-                                        ]"
-                                class="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium hover:bg-gray-50">
-
-                                Edit
-
-                            </a>
-
-                    <a [routerLink]="['/admin/products', product.id]"
-                        class="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium hover:bg-gray-50">
-                    
-                        View
-                    
-                    </a>
-
-
-                            <!-- Active Product -->
-
-                            @if (!product.isDeleted) {
-
-                            <div class="relative">
-
-
-                                <!-- Delete Button -->
-
-                                <button type="button" (click)="toggleDeleteMenu(product.id)"
-                                    class="rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50">
-
-                                    Delete
-
-                                </button>
-
-
-                                <!-- Delete Menu -->
-
-                                @if (
-                                deleteMenuId() === product.id
+                            <td class="p-4">
+                                {{ product.price | currency:'INR' }}
+                            </td>
+
+                            <td class="p-4">{{ product.stock }}</td>
+
+                            <td class="p-4">
+
+                                @if (product.isDeleted) {
+                                    Deleted
+                                }
+                                @else if (
+                                    !product.isCategoryActive ||
+                                    !product.isSubCategoryActive
                                 ) {
+                                    Category inactive
+                                }
+                                @else {
+                                    Active
+                                }
 
-                                <div
-                                    class="absolute right-0 top-11 z-30 w-44 rounded-lg border border-gray-200 bg-white p-2 shadow-lg">
+                            </td>
 
+                            <td class="p-4">
 
-                                    <!-- Soft Delete -->
+                                <div class="flex flex-wrap gap-3">
 
-                                    <button type="button" (click)="softDeleteProduct(product)"
-                                        class="w-full rounded-md px-3 py-2 text-left text-xs font-medium text-gray-700 hover:bg-orange-50 hover:text-orange-600">
+                                    <a
+                                        [routerLink]="['/admin/products', product.id]"
+                                        class="text-[#D4552B]">
 
-                                        Soft Delete
+                                        View
 
-                                    </button>
+                                    </a>
 
+                                    @if (!product.isDeleted) {
 
-                                    <!-- Permanent Delete -->
+                                        <a
+                                            [routerLink]="['/admin/products/edit', product.id]"
+                                            class="text-blue-600">
 
-                                    <button type="button" (click)="openPermanentDeleteModal(product)"
-                                        class="w-full rounded-md px-3 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50">
+                                            Edit
 
-                                        Permanent Delete
+                                        </a>
+
+                                    }
+
+                                    <button
+                                        [disabled]="busy()"
+                                        (click)="toggleDeleted(product)"
+                                        class="rounded-lg border px-3 py-2">
+
+                                        {{ product.isDeleted ? 'Restore' : 'Delete' }}
 
                                     </button>
 
                                 </div>
 
-                                }
+                            </td>
 
-                            </div>
+                        </tr>
 
-                            }
+                    }
 
+                    @empty {
 
-                            <!-- Deleted Product -->
+                        <tr>
 
-                            @else {
+                            <td colspan="6" class="p-10 text-center">
+                                No products found.
+                            </td>
 
-                            <!-- Restore -->
+                        </tr>
 
-                            <button type="button" (click)="restoreProduct(product)"
-                                class="rounded-lg border border-green-200 px-3 py-2 text-xs font-medium text-green-600 hover:bg-green-50">
+                    }
 
-                                Restore
+                </tbody>
 
-                            </button>
-
-
-                            <!-- Permanent Delete -->
-
-                            <button type="button" (click)="openPermanentDeleteModal(product)"
-                                class="rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50">
-
-                                Permanent Delete
-
-                            </button>
-
-                            }
-
-                        </div>
-
-                    </td>
-
-                </tr>
-
-                }
-
-            </tbody>
-
-        </table>
-
-    </div>
-
-
-    <!-- PAGINATION -->
-
-    <app-pagination #pagination [items]="filteredProducts()" [itemsPerPage]="8" class="mt-8">
-    </app-pagination>
-
-</div>
-
-}
-
-
-<!-- NO PRODUCTS -->
-
-@else {
-
-<div
-    class="flex min-h-[300px] flex-col items-center justify-center rounded-xl border border-gray-200 bg-white px-6 text-center">
-
-<div class="mb-4 flex justify-center">
-    <i class="ti ti-search text-4xl text-gray-400"></i>
-</div>
-
-
-    <h2 class="text-lg font-semibold text-[#111111]">
-        No products found
-    </h2>
-
-
-    <p class="mt-2 text-sm text-gray-500">
-        Try changing your search or category filter.
-    </p>
-
-
-    <button type="button" (click)="searchTerm.set(''); selectedCategory.set('all')"
-        class="mt-5 rounded-lg bg-[#111111] px-4 py-2.5 text-sm font-medium text-white hover:bg-gray-800">
-
-        Clear Filters
-
-    </button>
-
-</div>
-
-}
-
-
-<!-- PERMANENT DELETE MODAL -->
-
-@if (showDeleteModal()) {
-
-<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-
-    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
-
-
-        <!-- Modal Header -->
-
-        <div class="flex items-start gap-4">
-
-            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-100">
-
-                <span class="text-lg font-bold text-red-600">
-                    !
-                </span>
-
-            </div>
-
-
-            <div>
-
-                <h2 class="text-lg font-semibold text-[#111111]">
-
-                    Permanently delete product?
-
-                </h2>
-
-
-                <p class="mt-2 text-sm leading-6 text-gray-500">
-
-                    Are you sure you want to permanently delete
-
-                    <span class="font-medium text-gray-800">
-
-                        "{{ productToDelete()?.name }}"
-
-                    </span>?
-
-                    This action cannot be undone.
-
-                </p>
-
-            </div>
+            </table>
 
         </div>
 
+        @if (totalPages() > 0) {
 
-        <!-- Modal Actions -->
+            <div class="mt-5 flex justify-between">
 
-        <div class="mt-6 flex justify-end gap-3">
+                <button
+                    [disabled]="page() <= 1 || busy()"
+                    (click)="loadProducts(page() - 1)"
+                    class="rounded-lg border bg-white px-5 py-2">
 
+                    Previous
 
-            <!-- Cancel -->
+                </button>
 
-            <button type="button" (click)="closeDeleteModal()"
-                class="rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                <span>Page {{ page() }} of {{ totalPages() }}</span>
 
-                Cancel
+                <button
+                    [disabled]="page() >= totalPages() || busy()"
+                    (click)="loadProducts(page() + 1)"
+                    class="rounded-lg border bg-white px-5 py-2">
 
-            </button>
+                    Next
 
+                </button>
 
-            <!-- Permanent Delete -->
+            </div>
 
-            <button type="button" (click)="permanentDeleteProduct()"
-                class="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-red-700">
+        }
 
-                Permanently Delete
-
-            </button>
-
-        </div>
-
-    </div>
+    }
 
 </div>
-
-}

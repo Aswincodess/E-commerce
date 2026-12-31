@@ -23,12 +23,15 @@
       </div>
 
       <div class="flex w-fit items-center gap-2 rounded-full border border-[#E4E6DD] bg-white px-4 py-2.5 shadow-sm">
-        <span class="h-2 w-2 rounded-full" [class.bg-emerald-500]="currentUser.active"
-          [class.bg-red-500]="!currentUser.active">
+
+        <span class="h-2 w-2 rounded-full" [class.bg-emerald-500]="currentUser.isEmailVerified"
+          [class.bg-red-500]="!currentUser.isEmailVerified">
         </span>
+
         <span class="text-xs font-semibold text-[#354238]">
-          {{ currentUser.active ? 'Account active' : 'Account inactive' }}
+          {{ currentUser.isEmailVerified ? 'Email verified' : 'Email not verified' }}
         </span>
+
       </div>
     </header>
 
@@ -36,48 +39,44 @@
     <!-- PROFILE HERO -->
     <section class="relative mb-8 overflow-hidden rounded-[28px] bg-[#19271F] shadow-sm">
 
-      <!-- Background decoration -->
       <div
         class="pointer-events-none absolute -right-24 -top-36 h-[420px] w-[420px] rounded-full border border-white/[0.07]">
       </div>
+
       <div
         class="pointer-events-none absolute -right-12 -top-24 h-[320px] w-[320px] rounded-full border border-white/[0.08]">
       </div>
+
       <div class="pointer-events-none absolute -bottom-28 right-[28%] h-64 w-64 rounded-full bg-[#73866D]/10 blur-3xl">
       </div>
 
       <div class="relative flex flex-col justify-between gap-8 p-7 sm:p-10 lg:flex-row lg:items-center">
 
-        <!-- Identity -->
         <div class="flex flex-col items-center gap-6 sm:flex-row sm:items-center">
 
-          <!-- Avatar -->
+          <!-- PROFILE IMAGE -->
           <div class="relative shrink-0">
+
             <div
               class="flex h-28 w-28 items-center justify-center overflow-hidden rounded-[30px] border border-white/15 bg-[#E5EBDD] text-4xl font-semibold text-[#19271F] shadow-xl sm:h-32 sm:w-32 sm:rounded-[34px]">
-              @if (currentUser.profileImage) {
-              <img [src]="currentUser.profileImage" [alt]="currentUser.name" class="h-full w-full object-cover" />
+
+              @if (currentUser.profileImageUrl) {
+
+              <img [src]="currentUser.profileImageUrl" [alt]="currentUser.name" class="h-full w-full object-cover" />
+
               } @else {
+
               {{ currentUser.name.charAt(0).toUpperCase() }}
+
               }
+
             </div>
-
-            <label title="Change profile photo"
-              class="absolute -bottom-2 -right-2 flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border-[3px] border-[#19271F] bg-[#F7F3EC] text-[#19271F] shadow-md transition hover:scale-105 hover:bg-white">
-
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
-                stroke="currentColor" stroke-width="1.8">
-                <path stroke-linecap="round" stroke-linejoin="round"
-                  d="M4 7h3l2-3h6l2 3h3a1 1 0 011 1v11a1 1 0 01-1 1H4a1 1 0 01-1-1V8a1 1 0 011-1z" />
-                <circle cx="12" cy="13" r="3.5" />
-              </svg>
-
-              <input type="file" accept="image/*" hidden (change)="changeProfilePhoto($event)" />
-            </label>
           </div>
 
-          <!-- User information -->
+
+          <!-- USER INFORMATION -->
           <div class="min-w-0 text-center sm:text-left">
+
             <p class="mb-3 text-[10px] font-semibold uppercase tracking-[0.25em] text-[#A9B8A4]">
               YOUR ACCOUNT
             </p>
@@ -91,6 +90,7 @@
             </p>
 
             <div class="mt-4 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+
               <span
                 class="rounded-lg border border-white/10 bg-white/[0.08] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#E5EBDD]">
                 {{ currentUser.role }}
@@ -98,28 +98,38 @@
 
               <span
                 class="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.08] px-3 py-1.5 text-[10px] font-medium text-[#D3DDD0]">
-                <span class="h-1.5 w-1.5 rounded-full" [class.bg-emerald-400]="currentUser.active"
-                  [class.bg-red-400]="!currentUser.active">
+
+                <span class="h-1.5 w-1.5 rounded-full" [class.bg-emerald-400]="currentUser.isEmailVerified"
+                  [class.bg-red-400]="!currentUser.isEmailVerified">
                 </span>
-                {{ currentUser.active ? 'Good standing' : 'Inactive' }}
+
+                {{ currentUser.isEmailVerified ? 'Email verified' : 'Email not verified' }}
+
               </span>
+
             </div>
           </div>
         </div>
 
-        <!-- Edit button -->
+
+        <!-- EDIT PROFILE BUTTON -->
         @if (!isEditing()) {
+
         <button type="button" (click)="startEditing()"
           class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#F4F2EA] px-6 py-3.5 text-sm font-semibold text-[#19271F] shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-white">
 
           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
             stroke-width="1.8">
+
             <path stroke-linecap="round" stroke-linejoin="round"
               d="M16 4l4 4M4 20l4-.8L19 8a2.12 2.12 0 00-3-3L5 16l-1 4z" />
+
           </svg>
 
           Edit profile
+
         </button>
+
         }
 
       </div>
@@ -130,18 +140,25 @@
     <section class="mb-9">
 
       <div class="mb-5 flex items-end justify-between">
+
         <div>
+
           <p class="text-[10px] font-bold uppercase tracking-[0.22em] text-[#788873]">
             QUICK ACCESS
           </p>
+
           <h2 class="mt-1 text-xl font-semibold tracking-tight text-[#19271F]">
             Your essentials
           </h2>
+
         </div>
+
         <span class="hidden text-xs text-[#92978E] sm:block">
           Everything in one place
         </span>
+
       </div>
+
 
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
 
@@ -150,31 +167,46 @@
           class="group rounded-[22px] border border-[#E8E8DF] bg-white p-5 text-left transition duration-300 hover:-translate-y-1 hover:border-[#C6D1C1] hover:shadow-xl hover:shadow-[#19271F]/[0.06]">
 
           <div class="flex items-center justify-between">
+
             <div
               class="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EAF0E7] text-[#354B39] transition duration-300 group-hover:bg-[#19271F] group-hover:text-white">
+
               <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
                 stroke="currentColor" stroke-width="1.6">
+
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 7h18M5 7l1 13h12l1-13M9 7V5a3 3 0 016 0v2" />
+
               </svg>
+
             </div>
-            <span
-              class="text-lg text-[#A6ACA1] transition group-hover:translate-x-1 group-hover:text-[#19271F]">↗</span>
+
+            <span class="text-lg text-[#A6ACA1] transition group-hover:translate-x-1 group-hover:text-[#19271F]">
+              ↗
+            </span>
+
           </div>
 
           <h3 class="mt-6 text-base font-semibold text-[#19271F]">
             My orders
           </h3>
+
           <p class="mt-1 text-xs leading-6 text-[#858C82]">
             Track and manage your purchases.
           </p>
 
           <div class="mt-5 flex items-center justify-between border-t border-[#F0F0E9] pt-4">
+
             <span class="text-[9px] font-bold uppercase tracking-[0.16em] text-[#71816D]">
               VIEW PURCHASES
             </span>
+
             <span
-              class="h-7 w-7 rounded-full border border-[#E8E8DF] text-center leading-7 text-[#71816D] transition group-hover:border-[#19271F] group-hover:bg-[#19271F] group-hover:text-white">→</span>
+              class="h-7 w-7 rounded-full border border-[#E8E8DF] text-center leading-7 text-[#71816D] transition group-hover:border-[#19271F] group-hover:bg-[#19271F] group-hover:text-white">
+              →
+            </span>
+
           </div>
+
         </button>
 
 
@@ -183,30 +215,44 @@
           class="group rounded-[22px] border border-[#E8E8DF] bg-white p-5 text-left transition duration-300 hover:-translate-y-1 hover:border-[#E8CFC4] hover:shadow-xl hover:shadow-[#19271F]/[0.06]">
 
           <div class="flex items-center justify-between">
+
             <div
               class="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F8EAE4] text-[#C65B3C] transition duration-300 group-hover:bg-[#C65B3C] group-hover:text-white">
+
               <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
                 stroke="currentColor" stroke-width="1.6">
+
                 <path stroke-linecap="round" stroke-linejoin="round"
                   d="M20.8 8.7c0 5.5-8.8 10.3-8.8 10.3S3.2 14.2 3.2 8.7A4.7 4.7 0 0112 6a4.7 4.7 0 018.8 2.7z" />
+
               </svg>
+
             </div>
-            <span
-              class="text-lg text-[#A6ACA1] transition group-hover:translate-x-1 group-hover:text-[#C65B3C]">↗</span>
+
+            <span class="text-lg text-[#A6ACA1] transition group-hover:translate-x-1 group-hover:text-[#C65B3C]">
+              ↗
+            </span>
+
           </div>
 
           <div class="mt-6 flex items-center gap-2">
+
             <h3 class="text-base font-semibold text-[#19271F]">
               Wishlist
             </h3>
 
             @if (wishlistCount$ | async; as wishlistCount) {
+
             @if (wishlistCount > 0) {
+
             <span class="rounded-full bg-[#F8EAE4] px-2.5 py-1 text-[10px] font-bold text-[#C65B3C]">
               {{ wishlistCount }}
             </span>
+
             }
+
             }
+
           </div>
 
           <p class="mt-1 text-xs leading-6 text-[#858C82]">
@@ -214,12 +260,18 @@
           </p>
 
           <div class="mt-5 flex items-center justify-between border-t border-[#F0F0E9] pt-4">
+
             <span class="text-[9px] font-bold uppercase tracking-[0.16em] text-[#C65B3C]">
               VIEW SAVED ITEMS
             </span>
+
             <span
-              class="h-7 w-7 rounded-full border border-[#E8E8DF] text-center leading-7 text-[#C65B3C] transition group-hover:border-[#C65B3C] group-hover:bg-[#C65B3C] group-hover:text-white">→</span>
+              class="h-7 w-7 rounded-full border border-[#E8E8DF] text-center leading-7 text-[#71816D] transition group-hover:border-[#C65B3C] group-hover:bg-[#C65B3C] group-hover:text-white">
+              →
+            </span>
+
           </div>
+
         </button>
 
 
@@ -228,32 +280,48 @@
           class="group rounded-[22px] border border-[#E8E8DF] bg-white p-5 text-left transition duration-300 hover:-translate-y-1 hover:border-[#C6D1C1] hover:shadow-xl hover:shadow-[#19271F]/[0.06]">
 
           <div class="flex items-center justify-between">
+
             <div
               class="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EAF0E7] text-[#354B39] transition duration-300 group-hover:bg-[#19271F] group-hover:text-white">
+
               <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
                 stroke="currentColor" stroke-width="1.6">
+
                 <path stroke-linecap="round" stroke-linejoin="round"
-                  d="M3 4h2l2.2 11.2a2 2 0 002 1.6h7.6a2 2 0 002-1.6L21 8H6" />
+                  d="M3 4h2l2.2 11.2a2 2 0 002 1.6h7.6a2 2 0 001.8-1.6L21 8H6" />
+
                 <circle cx="10" cy="20" r="1" />
+
                 <circle cx="18" cy="20" r="1" />
+
               </svg>
+
             </div>
-            <span
-              class="text-lg text-[#A6ACA1] transition group-hover:translate-x-1 group-hover:text-[#19271F]">↗</span>
+
+            <span class="text-lg text-[#A6ACA1] transition group-hover:translate-x-1 group-hover:text-[#19271F]">
+              ↗
+            </span>
+
           </div>
 
           <div class="mt-6 flex items-center gap-2">
+
             <h3 class="text-base font-semibold text-[#19271F]">
               My cart
             </h3>
 
             @if (cartCount$ | async; as cartCount) {
+
             @if (cartCount > 0) {
+
             <span class="rounded-full bg-[#EAF0E7] px-2.5 py-1 text-[10px] font-bold text-[#354B39]">
               {{ cartCount }}
             </span>
+
             }
+
             }
+
           </div>
 
           <p class="mt-1 text-xs leading-6 text-[#858C82]">
@@ -261,12 +329,18 @@
           </p>
 
           <div class="mt-5 flex items-center justify-between border-t border-[#F0F0E9] pt-4">
+
             <span class="text-[9px] font-bold uppercase tracking-[0.16em] text-[#71816D]">
               CONTINUE SHOPPING
             </span>
+
             <span
-              class="h-7 w-7 rounded-full border border-[#E8E8DF] text-center leading-7 text-[#71816D] transition group-hover:border-[#19271F] group-hover:bg-[#19271F] group-hover:text-white">→</span>
+              class="h-7 w-7 rounded-full border border-[#E8E8DF] text-center leading-7 text-[#71816D] transition group-hover:border-[#19271F] group-hover:bg-[#19271F] group-hover:text-white">
+              →
+            </span>
+
           </div>
+
         </button>
 
       </div>
@@ -280,206 +354,351 @@
       <div class="overflow-hidden rounded-[24px] border border-[#E8E8DF] bg-white">
 
         <div class="flex items-center justify-between border-b border-[#EEEEEA] px-6 py-6 sm:px-8">
+
           <div>
+
             <p class="text-[9px] font-bold uppercase tracking-[0.2em] text-[#788873]">
               ACCOUNT SETTINGS
             </p>
+
             <h2 class="mt-1.5 text-lg font-semibold tracking-tight text-[#19271F]">
               Personal information
             </h2>
+
             <p class="mt-1 text-xs text-[#92978E]">
               Your personal details and preferences.
             </p>
+
           </div>
 
           <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EDF1E9] text-[#354B39]">
+
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
               stroke="currentColor" stroke-width="1.6">
+
               <circle cx="12" cy="8" r="4" />
+
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 21a8 8 0 0116 0" />
+
             </svg>
+
           </div>
+
         </div>
 
 
-        <!-- VIEW MODE -->
+        <!-- PROFILE VIEW MODE -->
         @if (!isEditing()) {
+
         <div class="px-6 sm:px-8">
 
           <div class="flex items-center justify-between gap-4 border-b border-[#F0F0EA] py-5">
+
             <div>
-              <p class="text-[10px] font-medium uppercase tracking-wider text-[#969C91]">Full name</p>
+
+              <p class="text-[10px] font-medium uppercase tracking-wider text-[#969C91]">
+                Full name
+              </p>
+
               <p class="mt-1.5 break-words text-sm font-semibold text-[#26352A]">
                 {{ currentUser.name }}
               </p>
+
             </div>
-            <span class="text-[10px] text-[#B3B8AE]">01</span>
+
           </div>
 
+
           <div class="flex items-center justify-between gap-4 border-b border-[#F0F0EA] py-5">
+
             <div class="min-w-0">
-              <p class="text-[10px] font-medium uppercase tracking-wider text-[#969C91]">Email address</p>
+
+              <p class="text-[10px] font-medium uppercase tracking-wider text-[#969C91]">
+                Email address
+              </p>
+
               <p class="mt-1.5 break-all text-sm font-semibold text-[#26352A]">
                 {{ currentUser.email }}
               </p>
+
             </div>
-            <span class="text-[10px] text-[#B3B8AE]">02</span>
+
           </div>
 
+
           <div class="flex items-center justify-between gap-4 border-b border-[#F0F0EA] py-5">
+
             <div>
-              <p class="text-[10px] font-medium uppercase tracking-wider text-[#969C91]">Phone number</p>
+
+              <p class="text-[10px] font-medium uppercase tracking-wider text-[#969C91]">
+                Phone number
+              </p>
+
               <p class="mt-1.5 text-sm font-semibold text-[#26352A]">
                 {{ currentUser.phone || 'Not provided' }}
               </p>
+
             </div>
-            <span class="text-[10px] text-[#B3B8AE]">03</span>
+
           </div>
 
+
           <div class="flex items-center justify-between gap-4 py-5">
+
             <div>
-              <p class="text-[10px] font-medium uppercase tracking-wider text-[#969C91]">Account type</p>
+
+              <p class="text-[10px] font-medium uppercase tracking-wider text-[#969C91]">
+                Account type
+              </p>
+
               <span
                 class="mt-2 inline-flex rounded-lg bg-[#EDF1E9] px-3 py-1.5 text-[10px] font-bold capitalize text-[#354B39]">
                 {{ currentUser.role }}
               </span>
+
             </div>
-            <span class="text-[10px] text-[#B3B8AE]">04</span>
+
           </div>
 
         </div>
+
         }
 
 
-        <!-- EDIT MODE -->
+        <!-- PROFILE EDIT MODE -->
         @if (isEditing()) {
+
         <div class="space-y-5 p-6 sm:p-8">
 
           <div>
+
             <label class="mb-2 block text-xs font-semibold text-[#354238]">
               Full name
             </label>
+
             <input type="text" [(ngModel)]="editName"
               class="w-full rounded-xl border border-[#E2E5DC] bg-[#FAFAF7] px-4 py-3 text-sm text-[#19271F] outline-none transition focus:border-[#788873] focus:bg-white focus:ring-4 focus:ring-[#788873]/10" />
+
           </div>
 
+
           <div>
+
             <label class="mb-2 block text-xs font-semibold text-[#354238]">
               Email address
             </label>
+
             <input type="email" [value]="currentUser.email" disabled
               class="w-full cursor-not-allowed rounded-xl border border-[#E8EAE4] bg-[#F1F2EE] px-4 py-3 text-sm text-[#92978E]" />
+
             <p class="mt-2 text-[10px] text-[#92978E]">
               Email cannot be changed here.
             </p>
+
           </div>
 
+
           <div>
+
             <label class="mb-2 block text-xs font-semibold text-[#354238]">
               Phone number
             </label>
-            <input type="text" [(ngModel)]="editPhone"
+
+            <input type="tel" [(ngModel)]="editPhone" maxlength="10"
               class="w-full rounded-xl border border-[#E2E5DC] bg-[#FAFAF7] px-4 py-3 text-sm text-[#19271F] outline-none transition focus:border-[#788873] focus:bg-white focus:ring-4 focus:ring-[#788873]/10" />
+
           </div>
 
+
           <div class="flex flex-wrap justify-end gap-3 border-t border-[#EEEEEA] pt-5">
-            <button type="button" (click)="cancelEditing()"
+
+            <button type="button" (click)="cancelEditing()" [disabled]="loading()"
               class="rounded-xl border border-[#E1E4DC] px-5 py-3 text-xs font-semibold text-[#526052] transition hover:bg-[#F5F4EF]">
+
               Cancel
+
             </button>
 
             <button type="button" (click)="saveProfile()" [disabled]="loading()"
               class="rounded-xl bg-[#19271F] px-6 py-3 text-xs font-semibold text-white transition hover:bg-[#344638] disabled:opacity-50">
+
               {{ loading() ? 'Saving...' : 'Save changes' }}
+
             </button>
+
           </div>
+
         </div>
+
         }
 
       </div>
 
 
       <!-- DELIVERY ADDRESS -->
+      @if (currentUser.role === 'Customer') {
+
       <div class="overflow-hidden rounded-[24px] border border-[#E8E8DF] bg-white">
 
         <div class="flex items-center justify-between border-b border-[#EEEEEA] px-6 py-6 sm:px-8">
+
           <div>
+
             <p class="text-[9px] font-bold uppercase tracking-[0.2em] text-[#788873]">
               SHIPPING DETAILS
             </p>
+
             <h2 class="mt-1.5 text-lg font-semibold tracking-tight text-[#19271F]">
               Delivery address
             </h2>
+
             <p class="mt-1 text-xs text-[#92978E]">
               Where your orders arrive.
             </p>
+
           </div>
 
           <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F8EAE4] text-[#C65B3C]">
+
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
               stroke="currentColor" stroke-width="1.6">
+
               <path stroke-linecap="round" stroke-linejoin="round" d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1116 0z" />
+
               <circle cx="12" cy="10" r="2.5" />
+
             </svg>
+
           </div>
+
         </div>
 
 
-        <!-- ADDRESS VIEW -->
+        <!-- ADDRESS VIEW MODE -->
         @if (!isAddressEditing()) {
+
         <div class="p-6 sm:p-8">
 
-          @if (user()?.address) {
+
+          <!-- LOADING STATE -->
+          @if (addressLoading()) {
+
+          <p class="text-sm text-[#747D72]" role="status">
+            Loading delivery address...
+          </p>
+
+          }
+
+
+          <!-- ERROR STATE -->
+          @else if (addressLoadFailed()) {
+
+          <div role="alert" class="rounded-xl border border-[#E9EBE3] bg-[#F8F9F5] p-5">
+
+            <p class="text-sm text-[#B65C48]">
+              Unable to load your delivery address.
+            </p>
+
+            <button type="button" (click)="loadAddresses()"
+              class="mt-3 rounded-lg bg-[#19271F] px-4 py-2 text-xs font-semibold text-white">
+
+              Retry
+
+            </button>
+
+          </div>
+
+          }
+
+
+          <!-- SAVED ADDRESS -->
+          @else if (savedAddress(); as saved) {
+
           <div class="rounded-2xl border border-[#E9EBE3] bg-[#F8F9F5] p-5">
 
             <div class="mb-5 flex items-center justify-between">
+
               <span class="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-[#71816D]">
+
                 <span class="h-2 w-2 rounded-full bg-[#71816D]"></span>
+
                 Saved address
+
               </span>
 
               <span
                 class="rounded-lg bg-white px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider text-[#899084]">
                 Delivery
               </span>
+
             </div>
+
 
             <div class="flex gap-4">
+
               <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E7EDE3] text-[#526B52]">
+
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
                   stroke="currentColor" stroke-width="1.6">
+
                   <path stroke-linecap="round" stroke-linejoin="round"
                     d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1116 0z" />
+
                   <circle cx="12" cy="10" r="2.5" />
+
                 </svg>
+
               </div>
+
 
               <div class="min-w-0 space-y-2 text-sm leading-6 text-[#747D72]">
+
                 <p class="font-semibold text-[#26352A]">
-                  {{ user()?.address?.house }}
+                  {{ saved.fullName }}
                 </p>
-                <p>{{ user()?.address?.street }}</p>
+
                 <p>
-                  {{ user()?.address?.city }},
-                  {{ user()?.address?.state }}
+                  {{ saved.addressLine }}
                 </p>
+
+                <p>
+                  {{ saved.phone }}
+                </p>
+
+                <p>
+                  {{ saved.city }}, {{ saved.state }}
+                </p>
+
                 <p class="border-t border-[#E5E8DF] pt-3 text-xs font-semibold text-[#354B39]">
-                  PIN: {{ user()?.address?.pincode }}
+                  PIN: {{ saved.postalCode }}, {{ saved.country }}
                 </p>
+
               </div>
+
             </div>
+
           </div>
 
-          } @else {
+          }
+
+
+          <!-- NO ADDRESS -->
+          @else {
+
           <div
             class="flex flex-col items-center rounded-2xl border border-dashed border-[#DDE2D7] bg-[#FAFAF7] px-5 py-10 text-center">
 
             <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EAF0E7] text-[#526B52]">
+
               <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
                 stroke="currentColor" stroke-width="1.6">
+
                 <path stroke-linecap="round" stroke-linejoin="round" d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1116 0z" />
+
                 <circle cx="12" cy="10" r="2.5" />
+
               </svg>
+
             </div>
 
             <h3 class="mt-4 text-sm font-semibold text-[#26352A]">
@@ -489,142 +708,203 @@
             <p class="mt-2 max-w-xs text-xs leading-5 text-[#92978E]">
               Add your delivery address to make your future checkouts faster.
             </p>
+
           </div>
+
           }
 
+
+          <!-- ADD / EDIT ADDRESS BUTTON -->
           <button type="button" (click)="startAddressEditing()"
-            class="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#19271F] px-5 py-3.5 text-xs font-semibold text-white transition hover:bg-[#344638]">
+            [disabled]="addressLoading() || addressLoadFailed() || loading()"
+            class="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#19271F] px-5 py-3.5 text-xs font-semibold text-white transition hover:bg-[#344638] disabled:opacity-50">
 
             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
               stroke="currentColor" stroke-width="1.8">
+
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />
+
             </svg>
 
-            {{ user()?.address ? 'Edit address' : 'Add delivery address' }}
+            {{ savedAddress() ? 'Edit address' : 'Add delivery address' }}
+
           </button>
+
         </div>
+
         }
 
 
         <!-- ADDRESS EDIT MODE -->
         @if (isAddressEditing()) {
+
         <div class="space-y-5 p-6 sm:p-8">
 
+
+          <!-- FULL NAME -->
           <div>
+
             <label class="mb-2 block text-xs font-semibold text-[#354238]">
-              House / Flat / Building
+              Recipient name
             </label>
-            <input type="text" [(ngModel)]="address.house" placeholder="House or flat number"
+
+            <input type="text" [(ngModel)]="address.fullName" placeholder="Full name"
               class="w-full rounded-xl border border-[#E2E5DC] bg-[#FAFAF7] px-4 py-3 text-sm text-[#19271F] outline-none transition placeholder:text-[#A5AAA0] focus:border-[#788873] focus:bg-white focus:ring-4 focus:ring-[#788873]/10" />
+
           </div>
 
+
+          <!-- PHONE NUMBER -->
           <div>
+
             <label class="mb-2 block text-xs font-semibold text-[#354238]">
-              Street / Area
+              Phone number
             </label>
-            <input type="text" [(ngModel)]="address.street" placeholder="Street or area"
+
+            <input type="tel" [(ngModel)]="address.phone" placeholder="10-digit phone number" maxlength="10"
               class="w-full rounded-xl border border-[#E2E5DC] bg-[#FAFAF7] px-4 py-3 text-sm text-[#19271F] outline-none transition placeholder:text-[#A5AAA0] focus:border-[#788873] focus:bg-white focus:ring-4 focus:ring-[#788873]/10" />
+
           </div>
 
+
+          <!-- ADDRESS LINE -->
+          <div>
+
+            <label class="mb-2 block text-xs font-semibold text-[#354238]">
+              Delivery address
+            </label>
+
+            <input type="text" [(ngModel)]="address.addressLine" placeholder="House, building, street or area"
+              class="w-full rounded-xl border border-[#E2E5DC] bg-[#FAFAF7] px-4 py-3 text-sm text-[#19271F] outline-none transition placeholder:text-[#A5AAA0] focus:border-[#788873] focus:bg-white focus:ring-4 focus:ring-[#788873]/10" />
+
+          </div>
+
+
+          <!-- CITY AND STATE -->
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
             <div>
+
               <label class="mb-2 block text-xs font-semibold text-[#354238]">
                 City
               </label>
+
               <input type="text" [(ngModel)]="address.city" placeholder="City"
                 class="w-full rounded-xl border border-[#E2E5DC] bg-[#FAFAF7] px-4 py-3 text-sm text-[#19271F] outline-none transition placeholder:text-[#A5AAA0] focus:border-[#788873] focus:bg-white focus:ring-4 focus:ring-[#788873]/10" />
+
             </div>
 
             <div>
+
               <label class="mb-2 block text-xs font-semibold text-[#354238]">
                 State
               </label>
+
               <input type="text" [(ngModel)]="address.state" placeholder="State"
                 class="w-full rounded-xl border border-[#E2E5DC] bg-[#FAFAF7] px-4 py-3 text-sm text-[#19271F] outline-none transition placeholder:text-[#A5AAA0] focus:border-[#788873] focus:bg-white focus:ring-4 focus:ring-[#788873]/10" />
+
             </div>
+
           </div>
 
+
+          <!-- POSTAL CODE -->
           <div>
+
             <label class="mb-2 block text-xs font-semibold text-[#354238]">
               Pincode
             </label>
-            <input type="text" [(ngModel)]="address.pincode" placeholder="6-digit pincode" maxlength="6"
+
+            <input type="text" [(ngModel)]="address.postalCode" placeholder="6-digit pincode" maxlength="6"
               inputmode="numeric"
               class="w-full rounded-xl border border-[#E2E5DC] bg-[#FAFAF7] px-4 py-3 text-sm text-[#19271F] outline-none transition placeholder:text-[#A5AAA0] focus:border-[#788873] focus:bg-white focus:ring-4 focus:ring-[#788873]/10" />
+
           </div>
 
+
+          <!-- SAVE AND CANCEL -->
           <div class="flex flex-wrap gap-3 border-t border-[#EEEEEA] pt-5">
+
             <button type="button" (click)="saveAddress()" [disabled]="loading()"
               class="flex-1 rounded-xl bg-[#19271F] px-5 py-3 text-xs font-semibold text-white transition hover:bg-[#344638] disabled:opacity-50">
+
               {{ loading() ? 'Saving...' : 'Save address' }}
+
             </button>
 
-            <button type="button" (click)="cancelAddressEditing()"
+
+            <button type="button" (click)="cancelAddressEditing()" [disabled]="loading()"
               class="rounded-xl border border-[#E1E4DC] px-5 py-3 text-xs font-semibold text-[#526052] transition hover:bg-[#F5F4EF]">
+
               Cancel
+
             </button>
+
           </div>
+
         </div>
+
         }
 
       </div>
+
+      }
+
     </section>
 
 
-    <!-- ACCOUNT STATUS -->
+    <!-- EMAIL VERIFICATION STATUS -->
     <section
       class="mt-6 flex flex-col justify-between gap-5 rounded-[22px] border border-[#E8E8DF] bg-white p-6 sm:flex-row sm:items-center sm:px-8">
 
       <div class="flex items-center gap-4">
+
         <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EAF0E7] text-[#526B52]">
+
           <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
             stroke-width="1.6">
+
             <path stroke-linecap="round" stroke-linejoin="round"
               d="M9 12l2 2 4-4M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z" />
+
           </svg>
+
         </div>
 
         <div>
+
           <h2 class="text-sm font-semibold text-[#26352A]">
-            Account security & status
+            Email verification
           </h2>
+
           <p class="mt-1 text-xs text-[#92978E]">
-            Current status of your DeskForge account.
+            Verification status of your email address.
           </p>
+
         </div>
+
       </div>
 
-      <div class="flex w-fit items-center gap-2 rounded-full px-4 py-2" [class.bg-[#EAF0E7]]="currentUser.active"
-        [class.bg-[#FCE8E8]]="!currentUser.active">
 
-        <span class="h-2 w-2 rounded-full" [class.bg-emerald-500]="currentUser.active"
-          [class.bg-red-500]="!currentUser.active">
+      <div class="flex w-fit items-center gap-2 rounded-full px-4 py-2"
+        [class.bg-[#EAF0E7]]="currentUser.isEmailVerified" [class.bg-[#FCE8E8]]="!currentUser.isEmailVerified">
+
+        <span class="h-2 w-2 rounded-full" [class.bg-emerald-500]="currentUser.isEmailVerified"
+          [class.bg-red-500]="!currentUser.isEmailVerified">
         </span>
 
-        <span class="text-[10px] font-bold" [class.text-[#354B39]]="currentUser.active"
-          [class.text-red-700]="!currentUser.active">
-          {{ currentUser.active ? 'Active account' : 'Inactive account' }}
+        <span class="text-[10px] font-bold" [class.text-[#354B39]]="currentUser.isEmailVerified"
+          [class.text-red-700]="!currentUser.isEmailVerified">
+
+          {{ currentUser.isEmailVerified ? 'Email verified' : 'Email not verified' }}
+
         </span>
+
       </div>
+
     </section>
 
-
-    <!-- REMOVE PROFILE PHOTO -->
-    @if (currentUser.profileImage) {
-    <div class="mt-5 flex justify-end">
-      <button type="button" (click)="removeProfilePhoto()" [disabled]="uploadingPhoto()"
-        class="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[11px] font-semibold text-[#B65C48] transition hover:bg-[#F8EAE4] disabled:opacity-50">
-
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-          stroke-width="1.7">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3" />
-        </svg>
-
-        {{ uploadingPhoto() ? 'Removing photo...' : 'Remove profile photo' }}
-      </button>
-    </div>
     }
 
-    }
   </div>
 </div>
