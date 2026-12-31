@@ -1,57 +1,61 @@
-import {
-    CanActivateFn
-} from '@angular/router';
+import { inject } from '@angular/core';
 
 import {
-    inject
-} from '@angular/core';
-
-import {
+    CanActivateFn,
     Router
 } from '@angular/router';
 
 import {
-    UserService
-} from '../services/user/user.service';
+    toObservable
+} from '@angular/core/rxjs-interop';
 
 import {
-    map,
-    catchError,
-    of
+    filter,
+    take,
+    map
 } from 'rxjs';
+
+import {
+    Auth
+} from '../services/auth/auth.service';
 
 
 export const authGuard: CanActivateFn = () => {
 
-    const router =
-        inject(Router);
+    const auth = inject(Auth);
 
-    const userService =
-        inject(UserService);
+    const router = inject(Router);
 
 
-    const userId =
-        localStorage.getItem('userId');
+    // WAIT FOR AUTHENTICATION INITIALIZATION
 
+    return toObservable(auth.isInitializing)
 
-    if (!userId) {
-
-        return router.createUrlTree([
-            '/login'
-        ]);
-
-    }
-
-
-    return userService
-        .getUserById(userId)
         .pipe(
 
-            map(user => {
+            filter(initializing => !initializing),
 
-                // Admin cannot access user pages
+            take(1),
 
-                if (user.role === 'admin') {
+            map(() => {
+
+                const user = auth.currentUser();
+
+
+                // USER NOT AUTHENTICATED
+
+                if (!user) {
+
+                    return router.createUrlTree([
+                        '/login'
+                    ]);
+
+                }
+
+
+                // ADMIN CANNOT ACCESS CUSTOMER PAGES
+
+                if (user.role === 'Admin') {
 
                     return router.createUrlTree([
                         '/admin/dashboard'
@@ -60,49 +64,20 @@ export const authGuard: CanActivateFn = () => {
                 }
 
 
-                // Normal user must be active
+                // ALLOW CUSTOMER
 
-                if (user.active) {
+                if (user.role === 'Customer') {
 
                     return true;
 
                 }
 
 
-                // Inactive user
-
-                localStorage.removeItem(
-                    'userId'
-                );
-
-                localStorage.removeItem(
-                    'userName'
-                );
-
+                // UNEXPECTED ROLE
 
                 return router.createUrlTree([
                     '/login'
                 ]);
-
-            }),
-
-
-            catchError(() => {
-
-                localStorage.removeItem(
-                    'userId'
-                );
-
-                localStorage.removeItem(
-                    'userName'
-                );
-
-
-                return of(
-                    router.createUrlTree([
-                        '/login'
-                    ])
-                );
 
             })
 

@@ -1,347 +1,207 @@
 import {
-  ChangeDetectorRef,
   Component,
-  inject
+  DestroyRef,
+  inject,
+  signal,
+  OnInit
 } from '@angular/core';
-
-import { RouterLink } from '@angular/router';
-
-import { UserService } from '../../../core/services/user/user.service';
-
-import { User } from '../../../core/models/user.model';
 
 import { FormsModule } from '@angular/forms';
 
-import { ToastService } from '../../../core/services/toast/toast';
+import { DatePipe } from '@angular/common';
+
+import { RouterLink } from '@angular/router';
+
+import {
+  takeUntilDestroyed
+} from '@angular/core/rxjs-interop';
+
+import { finalize } from 'rxjs';
+
+import {
+  AdminUser
+} from '../../../core/models/admin-user.model';
+
+import {
+  AdminUserApiService
+} from '../../../core/services/user/admin-user-api.service';
+
+import {
+  ToastService
+} from '../../../core/services/toast/toast';
 
 
 @Component({
   selector: 'app-users',
   standalone: true,
+
   imports: [
+    FormsModule,
     RouterLink,
-    FormsModule
+    DatePipe
   ],
+
   templateUrl: './users.component.html',
+
   styleUrl: './users.component.css'
 })
-export class UsersComponent {
+export class UsersComponent implements OnInit {
 
-  private userService = inject(UserService);
+  private readonly api = inject(AdminUserApiService);
 
-  private cdr = inject(ChangeDetectorRef);
+  private readonly toast = inject(ToastService);
 
-  private toastService = inject(ToastService);
-
-
-  users: User[] = [];
-
-  loading = true;
-
-  error = '';
+  private readonly destroyRef = inject(DestroyRef);
 
 
-  // Search
+  users = signal<AdminUser[]>([]);
+
+  loading = signal(false);
+
+  changing = signal(false);
+
+  error = signal('');
+
+  currentPage = signal(1);
+
+  totalPages = signal(0);
+
+  totalCount = signal(0);
+
+  private requestedPage = 1;
+
+  readonly pageSize = 10;
 
   searchTerm = '';
 
-
-  // Status filter
-
-  statusFilter: 'all' | 'active' | 'inactive' = 'all';
-
-
-  // Pagination
-
-  currentPage = 1;
-
-  itemsPerPage = 5;
+  statusFilter = 'all';
 
 
   ngOnInit(): void {
 
-    this.loadUsers();
+    this.loadUsers(1);
 
   }
 
 
-  loadUsers(): void {
+  loadUsers(page = 1): void {
 
-    this.loading = true;
+    if (this.loading()) return;
 
-    this.error = '';
+    this.requestedPage = page;
 
-    this.userService.getUsers().subscribe({
+    this.loading.set(true);
 
-      next: (users) => {
+    this.error.set('');
 
-        this.users = users;
+    this.users.set([]);
 
-        this.loading = false;
+    const active = this.statusFilter === 'all'
+      ? undefined
+      : this.statusFilter === 'active';
 
-        this.currentPage = 1;
+    this.api.getCustomers({
 
-        this.cdr.detectChanges();
+      search: this.searchTerm,
 
-      },
+      isActive: active,
 
-      error: (error) => {
+      pageNumber: page,
 
-        console.error(
-          'USERS ERROR:',
-          error
-        );
+      pageSize: this.pageSize
 
-        this.error =
-          'Failed to load users';
+    })
+      .pipe(
 
-        this.loading = false;
+        takeUntilDestroyed(this.destroyRef),
 
-        this.toastService.error(
-          'Failed to load users.'
-        );
+        finalize(() => this.loading.set(false))
 
-        this.cdr.detectChanges();
-
-      }
-
-    });
-
-  }
-
-
-  // FILTERED USERS
-
-  get filteredUsers(): User[] {
-
-    const search =
-      this.searchTerm
-        .trim()
-        .toLowerCase();
-
-    return this.users.filter(user => {
-
-      const matchesSearch =
-        user.name
-          .toLowerCase()
-          .includes(search) ||
-
-        user.email
-          .toLowerCase()
-          .includes(search);
-
-
-      const matchesStatus =
-        this.statusFilter === 'all' ||
-
-        (
-          this.statusFilter === 'active' &&
-          user.active
-        ) ||
-
-        (
-          this.statusFilter === 'inactive' &&
-          !user.active
-        );
-
-
-      return matchesSearch && matchesStatus;
-
-    });
-
-  }
-
-
-  // PAGINATED USERS
-
-  get paginatedUsers(): User[] {
-
-    const start =
-      (this.currentPage - 1) *
-      this.itemsPerPage;
-
-    const end =
-      start + this.itemsPerPage;
-
-    return this.filteredUsers.slice(
-      start,
-      end
-    );
-
-  }
-
-
-  // TOTAL PAGES
-
-  get totalPages(): number {
-
-    return Math.ceil(
-      this.filteredUsers.length /
-      this.itemsPerPage
-    );
-
-  }
-
-
-  // PAGE NUMBERS
-
-  get pageNumbers(): number[] {
-
-    return Array.from(
-      { length: this.totalPages },
-      (_, index) => index + 1
-    );
-
-  }
-
-
-  // SEARCH
-
-  onSearch(): void {
-
-    this.currentPage = 1;
-
-  }
-
-
-  // STATUS FILTER
-
-  onStatusFilterChange(): void {
-
-    this.currentPage = 1;
-
-  }
-
-
-  // CHANGE PAGE
-
-  goToPage(page: number): void {
-
-    if (
-      page < 1 ||
-      page > this.totalPages
-    ) {
-
-      return;
-
-    }
-
-    this.currentPage = page;
-
-  }
-
-
-  // PREVIOUS PAGE
-
-  previousPage(): void {
-
-    if (this.currentPage > 1) {
-
-      this.currentPage--;
-
-    }
-
-  }
-
-
-  // NEXT PAGE
-
-  nextPage(): void {
-
-    if (
-      this.currentPage <
-      this.totalPages
-    ) {
-
-      this.currentPage++;
-
-    }
-
-  }
-
-
-  // ACTIVATE / DEACTIVATE
-
-  toggleUserStatus(user: User): void {
-
-    if (!user.id) {
-
-      return;
-
-    }
-
-
-    // Admin accounts cannot be deactivated
-
-    if (
-      user.role?.toLowerCase() === 'admin'
-    ) {
-
-      this.toastService.error(
-        'Admin accounts cannot be deactivated.'
-      );
-
-      return;
-
-    }
-
-
-    const newStatus =
-      !user.active;
-
-
-    this.userService
-      .updateUser(
-        user.id,
-        {
-          active: newStatus
-        }
       )
       .subscribe({
 
-        next: (updatedUser) => {
+        next: result => {
 
-          user.active =
-            updatedUser.active;
+          this.users.set(result.items);
 
+          this.currentPage.set(result.pageNumber);
 
-          if (updatedUser.active) {
+          this.totalPages.set(result.totalPages);
 
-            this.toastService.success(
-              'User activated successfully.'
-            );
-
-          } else {
-
-            this.toastService.success(
-              'User deactivated successfully.'
-            );
-
-          }
-
-
-          this.cdr.detectChanges();
+          this.totalCount.set(result.totalCount);
 
         },
 
+        error: () => {
 
-        error: (error) => {
-
-          console.error(
-            'Failed to update user:',
-            error
+          this.error.set(
+            'Unable to load customers.'
           );
 
-          this.error =
-            'Failed to update user status';
+        }
+
+      });
+
+  }
 
 
-          this.toastService.error(
-            'Failed to update user status.'
+  applyFilters(): void {
+
+    this.loadUsers(1);
+
+  }
+
+
+  retry(): void {
+
+    this.loadUsers(this.requestedPage);
+
+  }
+
+
+  toggleStatus(user: AdminUser): void {
+
+    if (this.changing() || this.loading()) return;
+
+    const action = user.isActive ? 'block' : 'unblock';
+
+    if (!window.confirm(
+      `Are you sure you want to ${action} ${user.name}?`
+    )) return;
+
+    this.changing.set(true);
+
+    const request$ = user.isActive
+
+      ? this.api.blockCustomer(user.id)
+
+      : this.api.unblockCustomer(user.id);
+
+    request$
+      .pipe(
+
+        takeUntilDestroyed(this.destroyRef),
+
+        finalize(() => this.changing.set(false))
+
+      )
+      .subscribe({
+
+        next: () => {
+
+          this.toast.success(
+            `Customer ${action}ed successfully.`
           );
 
+          this.loadUsers(1);
 
-          this.cdr.detectChanges();
+        },
+
+        error: () => {
+
+          this.toast.error(
+            `Unable to ${action} customer.`
+          );
 
         }
 

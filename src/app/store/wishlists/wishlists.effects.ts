@@ -1,257 +1,132 @@
 import { Injectable, inject } from '@angular/core';
+import { Actions, createEffect, ofType } from '@ngrx/effects';
 
 import {
-    Actions,
-    createEffect,
-    ofType
-} from '@ngrx/effects';
-
-import {
-    catchError,
-    concatMap,
-    map,
-    of,
-    switchMap,
-    take
+  Observable,
+  catchError,
+  concat,
+  concatMap,
+  map,
+  of,
+  startWith,
+  switchMap,
+  takeUntil,
+  tap
 } from 'rxjs';
 
-import { Store } from '@ngrx/store';
+import {
+  WishlistApiService
+} from '../../core/services/wishlist/wishlist-api.service';
 
 import {
-    loadWishlist,
-    loadWishlistSuccess,
-    loadWishlistFailure,
-    addToWishlist,
-    removeFromWishlist,
-    clearWishlist
+  ToastService
+} from '../../core/services/toast/toast';
+
+import {
+  loadWishlist,
+  loadWishlistSuccess,
+  loadWishlistFailure,
+  addToWishlist,
+  removeFromWishlist,
+  clearWishlist,
+  resetWishlist,
+  wishlistRequestStarted
 } from './wishlists.actions';
-
-import {
-    selectWishlistState
-} from './wishlists.selectors';
-
-import {
-    WishlistService
-} from '../../core/services/wishlist/wishlist';
-
 
 @Injectable()
 export class WishlistEffects {
 
-    private actions$ =
-        inject(Actions);
+  private actions$ = inject(Actions);
 
-    private store =
-        inject(Store);
+  private api = inject(WishlistApiService);
 
-    private wishlistService =
-        inject(WishlistService);
+  private toast = inject(ToastService);
 
+  wishlistSession$ = createEffect(() =>
+    this.actions$.pipe(
 
-    // =========================
-    // LOAD WISHLIST
-    // =========================
+      ofType(loadWishlist),
 
-    loadWishlist$ = createEffect(() =>
-
+      switchMap(({ userId }) =>
         this.actions$.pipe(
 
-            ofType(loadWishlist),
+          ofType(
+            addToWishlist,
+            removeFromWishlist,
+            clearWishlist
+          ),
 
-            switchMap(({ userId }) =>
+          startWith(loadWishlist({ userId })),
 
-                this.wishlistService
-                    .getWishlist(userId)
+          concatMap(action => {
 
-                    .pipe(
+            let request$: Observable<unknown> = of(null);
 
-                        switchMap(wishlists => {
+            let message = '';
 
-                            if (wishlists.length > 0) {
+            if (action.type === addToWishlist.type) {
 
-                                const wishlist =
-                                    wishlists[0];
+              request$ = this.api.addItem(
+                String(action.productId)
+              );
 
+              message = 'Added to wishlist';
 
-                                return of(
+            } else if (action.type === removeFromWishlist.type) {
 
-                                    loadWishlistSuccess({
+              request$ = this.api.removeItem(
+                String(action.productId)
+              );
 
-                                        wishlistId:
-                                            wishlist.id,
+              message = 'Removed from wishlist';
 
-                                        userId:
-                                            wishlist.userId,
+            } else if (action.type === clearWishlist.type) {
 
-                                        productIds:
-                                            wishlist.productIds
+              request$ = this.api.clearWishlist();
 
-                                    })
+              message = 'Wishlist cleared successfully';
+            }
 
-                                );
+            return concat(
 
-                            }
+              of(wishlistRequestStarted()),
 
+              request$.pipe(
 
-                            return this.wishlistService
+                switchMap(() => this.api.getWishlist()),
 
-                                .createWishlist(userId)
+                tap(() => {
+                  if (message) this.toast.success(message);
+                }),
 
-                                .pipe(
+                map(wishlist =>
+                  loadWishlistSuccess({ userId, wishlist })
+                ),
 
-                                    map(wishlist =>
+                catchError(error => {
 
-                                        loadWishlistSuccess({
+                  const detail =
+                    error.error?.detail ?? error.error?.message;
 
-                                            wishlistId:
-                                                wishlist.id,
+                  const message = typeof detail === 'string'
+                    ? detail
+                    : 'Unable to load or update wishlist.';
 
-                                            userId:
-                                                wishlist.userId,
+                  this.toast.error(message);
 
-                                            productIds:
-                                                wishlist.productIds
+                  return of(loadWishlistFailure({
+                    error: message
+                  }));
+                })
+              )
+            );
+          }),
 
-                                        })
-
-                                    )
-
-                                );
-
-                        }),
-
-
-                        catchError(error => {
-
-                            console.error(
-                                'Failed to load wishlist:',
-                                error
-                            );
-
-
-                            return of(
-
-                                loadWishlistFailure({
-
-                                    error:
-                                        'Failed to load wishlist'
-
-                                })
-
-                            );
-
-                        })
-
-                    )
-
-            )
-
+          takeUntil(
+            this.actions$.pipe(ofType(resetWishlist))
+          )
         )
-
-    );
-
-
-    // =========================
-    // SYNC WISHLIST
-    // =========================
-
-    syncWishlist$ = createEffect(() =>
-
-        this.actions$.pipe(
-
-            ofType(
-
-                addToWishlist,
-
-                removeFromWishlist,
-
-                clearWishlist
-
-            ),
-
-
-            concatMap(() =>
-
-                this.store
-                    .select(selectWishlistState)
-
-                    .pipe(
-
-                        take(1),
-
-                        switchMap(state => {
-
-                            if (!state.wishlistId) {
-
-                                console.error(
-                                    'Wishlist ID not found.'
-                                );
-
-                                return of();
-
-                            }
-
-
-                            console.log(
-                                'Updating wishlist:',
-                                state.wishlistId
-                            );
-
-
-                            console.log(
-                                'Products being saved:',
-                                state.productIds
-                            );
-
-
-                            return this.wishlistService
-
-                                .updateWishlist(
-
-                                    state.wishlistId,
-
-                                    state.productIds
-
-                                )
-
-                                .pipe(
-
-                                    map(wishlist => {
-
-                                        console.log(
-                                            'Wishlist updated:',
-                                            wishlist
-                                        );
-
-                                        return wishlist;
-
-                                    }),
-
-                                    catchError(error => {
-
-                                        console.error(
-                                            'Failed to save wishlist:',
-                                            error
-                                        );
-
-                                        return of();
-
-                                    })
-
-                                );
-
-                        })
-
-                    )
-
-            )
-
-        ),
-
-        {
-            dispatch: false
-        }
-
-    );
-
+      )
+    )
+  );
 }

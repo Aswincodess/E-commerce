@@ -1,624 +1,443 @@
-import { Component, inject } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { computed } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+
+import { Auth } from '../../core/services/auth/auth.service';
+
 import {
-  ReactiveFormsModule,
-  FormControl,
-  FormGroup,
-  Validators
-} from '@angular/forms';
+  OrderApiService
+} from '../../core/services/order/order-api.service';
+
+import {
+  RazorpayService
+} from '../../core/services/payment/razorpay.service';
+
+import {
+  CheckoutRequest,
+  BuyNowRequest,
+  CheckoutResponse,
+  VerifyPaymentRequest,
+  OrderResponse
+} from '../../core/models/order-api.model';
+
+import { loadCart } from '../../store/carts/cart.actions';
+import { loadProducts } from '../../store/products/products.actions';
+
+import {
+  Component,
+  inject,
+  signal,
+  DestroyRef
+} from '@angular/core';
 
 import {
   AsyncPipe,
   DecimalPipe
 } from '@angular/common';
-import { Router } from '@angular/router';
+
+import { Router, RouterLink } from '@angular/router';
+
 import { Store } from '@ngrx/store';
+
+import {
+  takeUntilDestroyed
+} from '@angular/core/rxjs-interop';
+
+import { finalize } from 'rxjs';
+
 import {
   selectCartProducts,
-  selectCartTotal
+  selectCartTotalAmount,
+  selectCanCheckout
 } from '../../store/carts/cart.selectors';
-
-import {
-  clearCart
-} from '../../store/carts/cart.actions';
-
-import {
-  createOrder,
-  createOrderSuccess,
-  createOrderFailure
-} from '../../store/orders/orders.actions';
-
-import {
-  Actions,
-  ofType
-} from '@ngrx/effects';
-
-import { Order } from '../../core/models/order.model';
 
 import { products } from '../../core/models/product.model';
 
 import {
-  take
-} from 'rxjs';
+  AddressResponse
+} from '../../core/models/profile.model';
 
-import { ToastService } from '../../core/services/toast/toast';
-
-import { Auth } from '../../core/services/auth/auth.service';
+import {
+  ProfileApiService
+} from '../../core/services/user/profile-api.service';
 
 
 @Component({
   selector: 'app-checkout',
   standalone: true,
+
   imports: [
-    ReactiveFormsModule,
     AsyncPipe,
-    DecimalPipe
+    DecimalPipe,
+    RouterLink
   ],
+
   templateUrl: './checkout.component.html',
   styleUrl: './checkout.component.css'
 })
 export class CheckoutComponent {
 
   private store = inject(Store);
+
   private router = inject(Router);
-  private toastService = inject(ToastService);
-  private auth = inject(Auth);
-  private actions$ = inject(Actions);
+
+  private profileApi = inject(ProfileApiService);
+
+  private destroyRef = inject(DestroyRef);
 
 
-  buyNowProduct: products | null = null;
-
-  isSubmitting = false;
+  buyNowProduct: products | null =
+    history.state?.buyNowProduct ?? null;
 
 
   cartProducts$ =
-    this.store.select(
-      selectCartProducts
-    );
+    this.store.select(selectCartProducts);
 
   cartTotal$ =
-    this.store.select(
-      selectCartTotal
-    );
+    this.store.select(selectCartTotalAmount);
+
+  canCheckout =
+    this.store.selectSignal(selectCanCheckout);
 
 
-  checkoutForm = new FormGroup({
+  addresses = signal<AddressResponse[]>([]);
 
-    fullName: new FormControl('', {
-      validators: [
-        Validators.required,
-        Validators.minLength(2),
-        Validators.maxLength(50),
-        Validators.pattern(/^[A-Za-z]+(?:[A-Za-z\s.'-]*[A-Za-z])?$/)
-      ]
-    }),
+  selectedAddressId = signal('');
 
-    email: new FormControl('', {
-      validators: [
-        Validators.required,
-        Validators.email,
-        Validators.maxLength(100)
-      ]
-    }),
+  addressLoading = signal(false);
 
-    phone: new FormControl('', {
-      validators: [
-        Validators.required,
-        Validators.pattern(/^[6-9][0-9]{9}$/)
-      ]
-    }),
+  addressError = signal('');
 
-    addressLine: new FormControl('', {
-      validators: [
-        Validators.required,
-        Validators.minLength(5),
-        Validators.maxLength(200),
-        Validators.pattern(/^[A-Za-z0-9\s,./#'-]+$/)
-      ]
-    }),
+  private auth = inject(Auth);
+  private orderApi = inject(OrderApiService);
+  private razorpay = inject(RazorpayService);
 
-    city: new FormControl('', {
-      validators: [
-        Validators.required,
-        Validators.minLength(2),
-        Validators.maxLength(50),
-        Validators.pattern(/^[A-Za-z]+(?:[\s-][A-Za-z]+)*$/)
-      ]
-    }),
+  isSubmitting = signal(false);
+  attemptStarted = signal(false);
+  paymentError = signal('');
+  paymentStage = signal('');
+  verificationPending = signal(false);
 
-    state: new FormControl('', {
-      validators: [
-        Validators.required,
-        Validators.minLength(2),
-        Validators.maxLength(50),
-        Validators.pattern(/^[A-Za-z]+(?:[\s-][A-Za-z]+)*$/)
-      ]
-    }),
+  checkoutResponse = signal<CheckoutResponse | null>(null);
 
-    pincode: new FormControl('', {
-      validators: [
-        Validators.required,
-        Validators.pattern(/^[1-9][0-9]{5}$/)
-      ]
-    }),
+  confirmedOrder = signal<OrderResponse | null>(null);
 
-    paymentMethod: new FormControl<
-      'COD' | 'UPI' | 'CARD'
-    >('COD', {
-      nonNullable: true,
-      validators: [
-        Validators.required
-      ]
-    }),
+  private attemptRequest: CheckoutRequest | BuyNowRequest | null = null;
 
-    upiId: new FormControl('', {
-      validators: [
-        Validators.pattern(
-          /^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+$/
-        )
-      ]
-    }),
+  private paymentProof: VerifyPaymentRequest | null = null;
 
-    cardNumber: new FormControl('', {
-      validators: [
-        Validators.pattern(
-          /^(?:[0-9]{4} ){3}[0-9]{4}$/
-        )
-      ]
-    }),
+  canPay = computed(() => {
 
-    cardExpiry: new FormControl('', {
-      validators: [
-        Validators.pattern(
-          /^(0[1-9]|1[0-2])\/([0-9]{2})$/
-        )
-      ]
-    }),
+    if (
+      this.isSubmitting() ||
+      this.confirmedOrder() ||
+      !this.auth.isCustomer()
+    ) return false;
 
-    cardCvv: new FormControl('', {
-      validators: [
-        Validators.pattern(/^[0-9]{3}$/)
-      ]
-    })
+    if (this.attemptStarted()) return true;
+
+    if (
+      this.addressLoading() ||
+      !this.selectedAddressId()
+    ) return false;
+
+    return this.buyNowProduct
+      ? this.buyNowProduct.stock > 0 &&
+      this.buyNowProduct.maxQuantity > 0
+      : this.canCheckout();
 
   });
 
 
+
   constructor() {
 
-    const navigationState =
-      history.state;
+    this.loadAddresses();
 
-    if (navigationState?.buyNowProduct) {
-
-      this.buyNowProduct =
-        navigationState.buyNowProduct;
-
-    }
+  }
 
 
-    const user =
-      this.auth.currentUser();
+  // GET SAVED ADDRESSES
 
-    if (user) {
+  loadAddresses(): void {
 
-      this.checkoutForm.patchValue({
+    this.addressLoading.set(true);
 
-        fullName:
-          user.name,
+    this.addressError.set('');
 
-        email:
-          user.email,
-
-        phone:
-          user.phone,
-
-        addressLine:
-          user.address
-            ? `${user.address.house}, ${user.address.street}`
-            : '',
-
-        city:
-          user.address?.city || '',
-
-        state:
-          user.address?.state || '',
-
-        pincode:
-          user.address?.pincode || ''
-
-      });
-
-    }
-
-    this.checkoutForm.controls.paymentMethod
-      .valueChanges
-      .pipe(takeUntilDestroyed())
-      .subscribe(paymentMethod => {
-
-        this.updatePaymentValidators(
-          paymentMethod
-        );
-
-      });
-
-
-    // Order created successfully
-    this.actions$
+    this.profileApi.getAddresses()
       .pipe(
-        ofType(createOrderSuccess), takeUntilDestroyed())
-      
-      .subscribe(() => {
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.addressLoading.set(false))
+      )
+      .subscribe({
 
-        this.isSubmitting = false;
+        next: addresses => {
 
+          this.addresses.set(addresses);
 
-        // Clear cart only for normal cart checkout
-        if (!this.buyNowProduct) {
+          const preferredAddress =
+            addresses.find(address => address.isDefault)
+            ?? addresses[0];
 
-          this.store.dispatch(
-            clearCart()
+          this.selectedAddressId.set(
+            preferredAddress?.id ?? ''
+          );
+
+        },
+
+        error: () => {
+
+          this.addresses.set([]);
+
+          this.selectedAddressId.set('');
+
+          this.addressError.set(
+            'Unable to load delivery addresses.'
           );
 
         }
 
-
-        this.toastService.success(
-          'Order placed successfully'
-        );
-
-
-        this.router.navigate(
-          ['/order-success'],
-          {
-            replaceUrl: true
-          }
-        );
-
       });
 
+  }
 
-    // Order creation failed
-    this.actions$
-      .pipe(
-        ofType(createOrderFailure), takeUntilDestroyed()
+
+  // SELECT ADDRESS
+
+  selectAddress(addressId: string): void {
+
+    if (this.attemptStarted()) return;
+
+    if (
+      this.addresses().some(
+        address => address.id === addressId
       )
-      .subscribe(({ error }) => {
+    ) {
 
-        this.isSubmitting = false;
+      this.selectedAddressId.set(addressId);
 
-        this.toastService.error(
-          error
-        );
-
-      });
+    }
 
   }
 
 
-  private updatePaymentValidators(
-    paymentMethod: 'COD' | 'UPI' | 'CARD'
-  ): void {
 
-    const upiControl =
-      this.checkoutForm.controls.upiId;
+  // START PAYMENT
 
-    const cardControl =
-      this.checkoutForm.controls.cardNumber;
+  async startPayment(): Promise<void> {
 
-    const expiryControl =
-      this.checkoutForm.controls.cardExpiry;
+    if (!this.canPay()) return;
 
-    const cvvControl =
-      this.checkoutForm.controls.cardCvv;
+    const user = this.auth.currentUser();
 
+    if (!user) return;
 
-    upiControl.clearValidators();
+    const userId = user.id;
 
-    cardControl.clearValidators();
+    this.isSubmitting.set(true);
+    this.paymentError.set('');
 
-    expiryControl.clearValidators();
+    try {
 
-    cvvControl.clearValidators();
+      if (this.paymentProof) {
+        await this.verifyPayment(userId);
+        return;
+      }
 
+      if (!this.attemptRequest) {
 
-    if (paymentMethod === 'UPI') {
+        const request: CheckoutRequest = {
+          addressId: this.selectedAddressId(),
+          idempotencyKey: crypto.randomUUID()
+        };
 
-      upiControl.setValidators([
-        Validators.required,
+        this.attemptRequest = this.buyNowProduct
 
-        Validators.pattern(
-          /^[\w.-]+@[\w.-]+$/
-        )
-      ]);
-
-    }
-
-
-    if (paymentMethod === 'CARD') {
-
-      cardControl.setValidators([
-        Validators.required,
-        Validators.pattern(
-          /^(?:[0-9]{4} ){3}[0-9]{4}$/
-        )
-      ]);
-
-      expiryControl.setValidators([
-        Validators.required,
-        Validators.pattern(
-          /^(0[1-9]|1[0-2])\/([0-9]{2})$/
-        )
-      ]);
-
-      cvvControl.setValidators([
-        Validators.required,
-        Validators.pattern(
-          /^[0-9]{3}$/
-        )
-      ]);
-
-    }
-
-
-    upiControl.updateValueAndValidity();
-
-    cardControl.updateValueAndValidity();
-
-    expiryControl.updateValueAndValidity();
-
-    cvvControl.updateValueAndValidity();
-
-  }
-
-
-  placeOrder(): void {
-
-    if (this.isSubmitting) {
-      return;
-    }
-
-
-    if (this.checkoutForm.invalid) {
-
-      this.checkoutForm.markAllAsTouched();
-
-      return;
-
-    }
-
-
-    const user =
-      this.auth.currentUser();
-
-
-    if (!user) {
-
-      console.error(
-        'No logged-in user found'
-      );
-
-      this.router.navigate([
-        '/login'
-      ]);
-
-      return;
-
-    }
-
-
-    const userId: string =
-      user.id!;
-
-
-    if (!userId) {
-
-      console.error(
-        'Logged-in user has no ID'
-      );
-
-      return;
-
-    }
-
-
-    this.isSubmitting = true;
-
-
-    const paymentMethod =
-      this.checkoutForm.controls
-        .paymentMethod.value;
-
-
-    // BUY NOW ORDER
-    if (this.buyNowProduct) {
-
-      const product =
-        this.buyNowProduct;
-
-
-      const order: Order = {
-
-        id:
-          crypto.randomUUID(),
-
-        userId:
-          userId,
-
-        items: [
-
-          {
-
-            productId:
-              product.id,
-
-            name:
-              product.name,
-
-            price:
-              product.price,
-
-            image:
-              Array.isArray(product.image)
-                ? product.image[0]
-                : product.image,
-
-            quantity:
-              1
-
+          ? {
+            ...request,
+            productId: String(this.buyNowProduct.id),
+            quantity: 1
           }
 
-        ],
+          : request;
 
-        total:
-          product.price,
+        this.attemptStarted.set(true);
+      }
 
-        fullName:
-          this.checkoutForm.value.fullName!,
+      let checkout = this.checkoutResponse();
 
-        phone:
-          this.checkoutForm.value.phone!,
+      if (!checkout) {
 
-        addressLine:
-          this.checkoutForm.value.addressLine!,
+        this.paymentStage.set('Creating order...');
 
-        city:
-          this.checkoutForm.value.city!,
+        const request = this.attemptRequest;
 
-        state:
-          this.checkoutForm.value.state!,
+        const operation$ = 'productId' in request
 
-        pincode:
-          this.checkoutForm.value.pincode!,
+          ? this.orderApi.buyNow(request)
 
-        paymentMethod:
-          paymentMethod,
+          : this.orderApi.checkout(request);
 
-        status:
-          'pending',
+        checkout = await firstValueFrom(
+          operation$.pipe(
+            takeUntilDestroyed(this.destroyRef)
+          )
+        );
 
-        createdAt:
-          new Date().toISOString()
+        this.checkoutResponse.set(checkout);
+      }
 
+      if (
+        this.destroyRef.destroyed ||
+        this.auth.currentUser()?.id !== userId
+      ) return;
+
+      this.paymentStage.set('Opening Razorpay...');
+
+      const response =
+        await this.razorpay.openPayment(checkout);
+
+      this.paymentProof = {
+
+        orderId: checkout.orderId,
+
+        razorpayOrderId: response.razorpay_order_id,
+
+        razorpayPaymentId: response.razorpay_payment_id,
+
+        razorpaySignature: response.razorpay_signature
       };
 
+      this.verificationPending.set(true);
 
-      this.store.dispatch(
-        createOrder({
-          order
-        })
-      );
+      await this.verifyPayment(userId);
 
+    } catch (error) {
+
+      if (this.destroyRef.destroyed) return;
+
+      let message = 'Unable to complete checkout.';
+
+      if (error instanceof HttpErrorResponse) {
+
+        const detail =
+          error.error?.detail ?? error.error?.message;
+
+        if (typeof detail === 'string') message = detail;
+
+      } else if (error instanceof Error) {
+
+        message = error.message;
+
+      }
+
+      if (this.verificationPending()) {
+        message += ' Do not pay again. Retry verification.';
+      }
+
+      this.paymentError.set(message);
+
+    } finally {
+
+      this.isSubmitting.set(false);
+
+      this.paymentStage.set('');
+
+    }
+
+  }
+
+  // VERIFY PAYMENT
+
+  // VERIFY PAYMENT
+
+  private async verifyPayment(userId: string): Promise<void> {
+
+    if (!this.paymentProof) return;
+
+    if (
+      this.destroyRef.destroyed ||
+      this.auth.currentUser()?.id !== userId
+    ) {
+
+      throw new Error('Session changed. Check order status.');
+
+    }
+
+    this.paymentStage.set('Verifying payment...');
+
+    const order = await firstValueFrom(
+
+      this.orderApi.verifyPayment(this.paymentProof)
+        .pipe(
+          takeUntilDestroyed(this.destroyRef)
+        )
+
+    );
+
+
+    // CHECK SESSION AGAIN
+
+    if (
+      this.destroyRef.destroyed ||
+      this.auth.currentUser()?.id !== userId
+    ) {
 
       return;
 
     }
 
 
-    // CART ORDER
-    this.cartProducts$
-      .pipe(
-        take(1)
-      )
-      .subscribe(products => {
+    // VALIDATE ORDER AND PAYMENT STATUS
 
-        this.cartTotal$
-          .pipe(
-            take(1)
-          )
-          .subscribe(total => {
+    if (
+      order.orderId !== this.paymentProof.orderId ||
+      order.status.toLowerCase() !== 'confirmed' ||
+      order.paymentStatus.toLowerCase() !== 'captured'
+    ) {
 
-            const order: Order = {
+      throw new Error('Order confirmation is pending.');
 
-              id:
-                crypto.randomUUID(),
-
-              userId:
-                userId,
-
-              items:
-                products.map(product => ({
-
-                  productId:
-                    product.id,
-
-                  name:
-                    product.name,
-
-                  price:
-                    product.price,
-
-                  image:
-                    Array.isArray(product.image)
-                      ? product.image[0]
-                      : product.image,
-
-                  quantity:
-                    product.quantity
-
-                })),
-
-              total:
-                total,
-
-              fullName:
-                this.checkoutForm.value.fullName!,
-
-              phone:
-                this.checkoutForm.value.phone!,
-
-              addressLine:
-                this.checkoutForm.value.addressLine!,
-
-              city:
-                this.checkoutForm.value.city!,
-
-              state:
-                this.checkoutForm.value.state!,
-
-              pincode:
-                this.checkoutForm.value.pincode!,
-
-              paymentMethod:
-                paymentMethod,
-
-              status:
-                'pending',
-
-              createdAt:
-                new Date().toISOString()
-
-            };
+    }
 
 
-            this.store.dispatch(
-              createOrder({
-                order
-              })
-            );
+    // UPDATE PAYMENT STATE
 
-          });
+    this.confirmedOrder.set(order);
 
-      });
+    this.paymentProof = null;
+
+    this.verificationPending.set(false);
+
+
+    // REFRESH CART AND PRODUCT DATA
+
+    this.store.dispatch(loadCart({ userId }));
+
+    this.store.dispatch(loadProducts());
+
+
+    // NAVIGATE TO ORDER SUCCESS PAGE
+
+    await this.router.navigate(['/order-success'], {
+
+      queryParams: {
+        orderId: order.orderId
+      },
+
+      replaceUrl: true
+
+    });
 
   }
 
+  // NAVIGATION
 
   goBackToCart(): void {
 
-    if (this.buyNowProduct) {
-
-      this.router.navigate([
-        '/products'
-      ]);
-
-      return;
-
-    }
-
-
     this.router.navigate([
-      '/cart'
+      this.buyNowProduct ? '/products' : '/cart'
     ]);
 
   }
@@ -626,30 +445,20 @@ export class CheckoutComponent {
 
   editCart(): void {
 
-    if (this.buyNowProduct) {
+    this.goBackToCart();
 
-      this.router.navigate([
-        '/products'
-      ]);
-
-      return;
-
-    }
-
-
-    this.router.navigate([
-      '/cart'
-    ]);
 
   }
 
 
-  getProductImage(
-    product: products
-  ): string {
+
+
+  // IMAGE HANDLING
+
+  getProductImage(product: products): string {
 
     return Array.isArray(product.image)
-      ? product.image[0]
+      ? product.image[0] ?? ''
       : product.image;
 
   }

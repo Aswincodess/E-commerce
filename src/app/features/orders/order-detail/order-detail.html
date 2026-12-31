@@ -1,224 +1,164 @@
-<div class="min-h-screen bg-[#FCE8DC] px-4 py-8">
+<div class="min-h-screen bg-[#f4efe6] px-6 py-12">
 
-    <!-- Loading -->
-    @if (loading()) {
+    <div class="mx-auto max-w-5xl">
 
-    <div class="flex justify-center items-center py-20">
-        <p class="text-gray-600">
-            Loading order...
-        </p>
-    </div>
+        <!-- BACK BUTTON -->
 
-    }
+        <a routerLink="/orders" class="mb-8 inline-flex items-center gap-2 text-sm font-semibold">
 
-    <!-- Error -->
-    @else if (error()) {
+            <i class="ti ti-arrow-left"></i>
 
-    <div class="max-w-4xl mx-auto text-center py-20">
+            Back to My Orders
 
-        <p class="text-red-600 mb-4">
-            {{ error() }}
-        </p>
-
-        <a routerLink="/orders" class="inline-block bg-black text-white px-5 py-2 rounded-lg">
-            Back to Orders
         </a>
 
-    </div>
 
-    }
+        <!-- LOADING -->
 
-    <!-- Order Details -->
-    @else if (order(); as currentOrder) {
+        @if (loading()) {
 
-    <div class="max-w-5xl mx-auto">
+        <div class="py-20 text-center">
 
-        <!-- Header -->
-        <div class="flex items-center justify-between mb-8">
+            Loading order details...
 
-            <div>
-                <p class="text-sm text-gray-500">
-                    My Orders / Details
-                </p>
+        </div>
 
-                <h1 class="text-3xl font-bold text-gray-900">
-                    Order Details
-                </h1>
-            </div>
+        }
 
-            <a routerLink="/orders" class="px-4 py-2 border border-gray-300 rounded-lg bg-white hover:bg-gray-50">
-                ← Back to Orders
-            </a>
+
+        <!-- ERROR -->
+
+        @else if (error()) {
+
+        <div class="rounded-xl bg-white p-8 text-center">
+
+            <p class="text-red-600">
+
+                {{ error() }}
+
+            </p>
+
+            <button (click)="loadOrder()" class="mt-5 rounded-lg bg-[#D4552B] px-6 py-3 text-white">
+
+                Try Again
+
+            </button>
+
+        </div>
+
+        }
+
+
+        <!-- ORDER DETAILS -->
+
+        @else if (order(); as details) {
+
+        <div class="mb-8">
+
+            <h1 class="font-display text-4xl font-semibold">
+
+                Order Details
+
+            </h1>
+
+            <p class="mt-2 break-all text-sm text-gray-500">
+
+                Order ID: {{ details.orderId }}
+
+            </p>
 
         </div>
 
 
-        <!-- Order Information -->
-        <div class="bg-white rounded-2xl p-6 shadow-sm mb-6">
+        <!-- ORDER STATUS -->
 
-            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="mb-6 rounded-2xl bg-white p-6 shadow-sm">
 
-                <!-- Order ID -->
+            <div class="flex flex-wrap items-center justify-between gap-4">
+
                 <div>
+
                     <p class="text-sm text-gray-500">
-                        Order ID
+
+                        Order placed
+
                     </p>
 
-                    <h2 class="font-semibold text-gray-900">
-                        #{{ currentOrder.id }}
-                    </h2>
-                </div>
+                    <p class="mt-1 font-semibold">
 
+                        {{ details.createdAt | date:'medium' }}
 
-                <!-- Order Date -->
-                <div>
-                    <p class="text-sm text-gray-500">
-                        Order Date
-                    </p>
-
-                    <p class="font-medium">
-                        {{ currentOrder.createdAt | date:'medium' }}
-                    </p>
-                </div>
-
-
-                <!-- Status -->
-                <div>
-                    <p class="text-sm text-gray-500">
-                        Status
-                    </p>
-
-                    <span class="inline-block mt-1 px-3 py-1 rounded-full text-sm bg-orange-100 text-orange-700">
-                        {{ currentOrder.status }}
-                    </span>
-                </div>
-
-            </div>
-
-        </div>
-
-
-        <!-- Customer + Address -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-
-            <!-- Customer Information -->
-            <div class="bg-white rounded-2xl p-6 shadow-sm">
-
-                <h2 class="text-lg font-semibold mb-4">
-                    Customer Information
-                </h2>
-
-                <div class="space-y-3">
-
-                    <div>
-                        <p class="text-sm text-gray-500">
-                            Name
-                        </p>
-
-                        <p class="font-medium">
-                            {{ currentOrder.fullName }}
-                        </p>
-                    </div>
-
-
-                    <div>
-                        <p class="text-sm text-gray-500">
-                            Phone
-                        </p>
-
-                        <p class="font-medium">
-                            {{ currentOrder.phone }}
-                        </p>
-                    </div>
-
-
-                    <div>
-                        <p class="text-sm text-gray-500">
-                            User ID
-                        </p>
-
-                        <p class="font-medium break-all">
-                            {{ currentOrder.userId }}
-                        </p>
-                    </div>
-
-                </div>
-
-            </div>
-
-
-            <!-- Delivery Address -->
-            <div class="bg-white rounded-2xl p-6 shadow-sm">
-
-                <h2 class="text-lg font-semibold mb-4">
-                    Delivery Address
-                </h2>
-
-                <div class="space-y-2 text-gray-700">
-
-                    <p>
-                        {{ currentOrder.addressLine }}
-                    </p>
-
-                    <p>
-                        {{ currentOrder.city }},
-                        {{ currentOrder.state }}
-                    </p>
-
-                    <p>
-                        Pincode:
-                        {{ currentOrder.pincode }}
                     </p>
 
                 </div>
+
+                <span [class]="getStatusClass(details.status)" class="rounded-full px-5 py-2 text-sm font-semibold">
+
+                    {{ details.status }}
+
+                </span>
 
             </div>
 
         </div>
 
 
-        <!-- Ordered Products -->
-        <div class="bg-white rounded-2xl p-6 shadow-sm mb-6">
+        <!-- ORDER ITEMS -->
 
-            <h2 class="text-lg font-semibold mb-5">
-                Ordered Products
+        <div class="mb-6 rounded-2xl bg-white p-6 shadow-sm">
+
+            <h2 class="mb-6 text-xl font-semibold">
+
+                Purchased Products
+
             </h2>
 
-            <div class="space-y-5">
+            <div class="space-y-4">
 
-                @for (
-                item of currentOrder.items;
-                track item.productId
-                ) {
+                @for (item of details.items; track $index) {
 
-                <div class="flex flex-col sm:flex-row sm:items-center gap-4 border-b border-gray-100 pb-5">
+                <div class="flex flex-wrap items-center justify-between gap-4 border-b pb-5">
 
-                    <!-- Product Image -->
-                    <img [src]="item.image" [alt]="item.name" class="w-20 h-20 object-contain rounded-lg bg-gray-50">
+                    <div class="flex items-center gap-5">
 
+                        @if (item.imageUrl) {
 
-                    <!-- Product Info -->
-                    <div class="flex-1">
+                        <img [src]="getImage(item.imageUrl)" [alt]="item.productName"
+                            class="h-24 w-24 rounded-xl bg-gray-50 object-contain">
 
-                        <h3 class="font-semibold text-gray-900">
-                            {{ item.name }}
-                        </h3>
+                        }
 
-                        <p class="text-sm text-gray-500">
-                            Product ID: {{ item.productId }}
-                        </p>
+                        <div>
 
-                        <p class="text-sm text-gray-500">
-                            Quantity: {{ item.quantity }}
-                        </p>
+                            <p class="font-semibold">
+
+                                {{ item.productName }}
+
+                            </p>
+
+                            <p class="mt-2 text-sm text-gray-500">
+
+                                Quantity: {{ item.quantity }}
+
+                            </p>
+
+                            <p class="text-sm text-gray-500">
+
+                                Unit Price:
+
+                                {{ item.unitPrice | currency:'INR' }}
+
+                            </p>
+
+                        </div>
 
                     </div>
 
+                    <p class="font-semibold">
 
-                    <!-- Price -->
-                    <div class="font-semibold text-gray-900">
-                        ₹{{ item.price * item.quantity }}
-                    </div>
+                        {{ item.subTotal | currency:'INR' }}
+
+                    </p>
 
                 </div>
 
@@ -229,38 +169,115 @@
         </div>
 
 
-        <!-- Payment + Total -->
-        <div class="bg-white rounded-2xl p-6 shadow-sm">
+        <div class="grid gap-6 md:grid-cols-2">
 
-            <div class="flex justify-between items-center mb-4">
+            <!-- DELIVERY ADDRESS -->
 
-                <span class="text-gray-500">
-                    Payment Method
-                </span>
+            <div class="rounded-2xl bg-white p-6 shadow-sm">
 
-                <span class="font-medium">
-                    {{ currentOrder.paymentMethod }}
-                </span>
+                <h2 class="mb-5 text-xl font-semibold">
+
+                    Delivery Address
+
+                </h2>
+
+                <div class="space-y-2 text-sm">
+
+                    <p class="font-semibold">
+
+                        {{ details.fullName }}
+
+                    </p>
+
+                    <p>{{ details.phone }}</p>
+
+                    <p>{{ details.addressLine }}</p>
+
+                    <p>{{ details.city }}, {{ details.state }}</p>
+
+                    <p>{{ details.postalCode }}</p>
+
+                    <p>{{ details.country }}</p>
+
+                </div>
 
             </div>
 
 
-            <div class="border-t border-gray-200 pt-4 flex justify-between items-center">
+            <!-- PAYMENT SUMMARY -->
 
-                <span class="text-xl font-semibold">
-                    Total
-                </span>
+            <div class="rounded-2xl bg-white p-6 shadow-sm">
 
-                <span class="text-2xl font-bold text-[#D4552B]">
-                    ₹{{ currentOrder.total }}
-                </span>
+                <h2 class="mb-5 text-xl font-semibold">
+
+                    Payment Summary
+
+                </h2>
+
+                <div class="space-y-4">
+
+                    <div class="flex justify-between">
+
+                        <span>Payment Method</span>
+
+                        <span class="font-semibold">
+
+                            Razorpay
+
+                        </span>
+
+                    </div>
+
+                    <div class="flex justify-between">
+
+                        <span>Payment Status</span>
+
+                        <span class="font-semibold">
+
+                            {{ details.paymentStatus }}
+
+                        </span>
+
+                    </div>
+
+                    @if (details.confirmedAt) {
+
+                    <div class="flex flex-col gap-1">
+
+                        <span>Confirmed At</span>
+
+                        <span class="text-sm font-semibold">
+
+                            {{ details.confirmedAt | date:'medium' }}
+
+                        </span>
+
+                    </div>
+
+                    }
+
+                    <hr class="border-gray-200">
+
+                    <div class="flex justify-between text-xl font-bold">
+
+                        <span>Total Amount</span>
+
+                        <span class="text-[#D4552B]">
+
+                            {{ details.totalAmount | currency:'INR' }}
+
+                        </span>
+
+                    </div>
+
+                </div>
 
             </div>
 
         </div>
 
-    </div>
+        }
 
-    }
+    </div>
 
 </div>

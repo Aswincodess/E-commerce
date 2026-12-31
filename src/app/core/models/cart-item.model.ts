@@ -1,4 +1,4 @@
 export interface CartItem{
-    productId: number;
+    productId: string | number;
     quantity: number;
 }

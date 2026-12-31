@@ -1,3 +1,4 @@
+import { selectWishlistLoading, selectWishlistError } from '../../store/wishlists/wishlists.selectors';
 import {
   Component,
   inject
@@ -36,6 +37,10 @@ import { products } from '../../core/models/product.model';
 })
 export class Wishlists {
 
+  wishlistLoading$ = inject(Store).select(selectWishlistLoading);
+
+  wishlistError$ = inject(Store).select(selectWishlistError);
+
   private store = inject(Store);
   
 
@@ -43,7 +48,7 @@ export class Wishlists {
     selectWishlistProducts
   );
 
-  remove(productId: number): void {
+  remove(productId: string | number): void {
 
     this.store.dispatch(
       removeFromWishlist({

@@ -1,20 +1,36 @@
 import {
   Component,
-  computed,
+  DestroyRef,
+  OnInit,
   inject,
   signal
 } from '@angular/core';
 
 import { RouterLink } from '@angular/router';
-import { DatePipe } from '@angular/common';
-import { Actions, ofType } from '@ngrx/effects';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import { Order } from '../../../core/models/order.model';
-import { OrderService } from '../../../core/services/order/order.service';
-import { ToastService } from '../../../core/services/toast/toast';
-import { PaginationComponent } from '../../../shared/pagination/pagination';
-import { DecimalPipe } from '@angular/common';
+import {
+  DatePipe,
+  DecimalPipe
+} from '@angular/common';
+
+import { finalize } from 'rxjs';
+
+import {
+  takeUntilDestroyed
+} from '@angular/core/rxjs-interop';
+
+import {
+  AdminOrder
+} from '../../../core/models/admin-order.model';
+
+import {
+  AdminOrderApiService
+} from '../../../core/services/order/admin-order-api.service';
+
+import {
+  ToastService
+} from '../../../core/services/toast/toast';
+
 
 @Component({
   selector: 'app-orders',
@@ -23,23 +39,23 @@ import { DecimalPipe } from '@angular/common';
   imports: [
     RouterLink,
     DatePipe,
-    PaginationComponent,
     DecimalPipe
   ],
 
   templateUrl: './orders.component.html',
   styleUrl: './orders.component.css'
 })
-export class OrdersComponent {
+export class OrdersComponent implements OnInit {
 
-  private orderService = inject(OrderService);
+  private readonly api = inject(AdminOrderApiService);
 
-  private actions$ = inject(Actions);
+  private readonly toast = inject(ToastService);
 
-  private toastService = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
 
+  orders = signal<AdminOrder[]>([]);
 
-  orders = signal<Order[]>([]);
+  filteredOrders = this.orders;
 
   loading = signal(false);
 
@@ -47,114 +63,89 @@ export class OrdersComponent {
 
   updatingOrderId = signal<string | null>(null);
 
+  paymentFilter = signal('all');
 
-  // Payment filter
+  statusFilter = signal('all');
 
-  paymentFilter = signal<
-    'all' | 'COD' | 'UPI' | 'CARD'
-  >('all');
+  searchTerm = signal('');
 
+  page = signal(1);
 
-  // Status filter
+  totalPages = signal(0);
 
-  statusFilter = signal<
-    'all' | 'pending' | 'confirmed' | 'delivered' | 'cancelled'
-  >('all');
+  totalCount = signal(0);
 
-
-  // Apply payment + status filters
-
-  filteredOrders = computed(() => {
-
-    const payment = this.paymentFilter();
-
-    const status = this.statusFilter();
-
-
-    return this.orders().filter(order => {
-
-      const orderPayment =
-        String(order.paymentMethod)
-          .trim()
-          .toUpperCase();
-
-      const orderStatus =
-        String(order.status)
-          .trim()
-          .toLowerCase();
-
-
-      const paymentMatch =
-        payment === 'all' ||
-        orderPayment === payment;
-
-
-      const statusMatch =
-        status === 'all' ||
-        orderStatus === status;
-
-
-      return paymentMatch && statusMatch;
-
-    });
-
-  });
-
-
-  scrollToOrders(): void {
-
-    document
-      .getElementById('orders-table')
-      ?.scrollIntoView({
-
-        behavior: 'smooth',
-
-        block: 'start'
-
-      });
-
-  }
+  totalOrders = signal<number | null>(null);
 
 
   ngOnInit(): void {
 
     this.loadOrders();
 
+    this.api.getOrderStatistics()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+
+        next: result =>
+          this.totalOrders.set(result.totalOrders),
+
+        error: () => this.totalOrders.set(null)
+
+      });
+
   }
 
 
-  loadOrders(): void {
+  loadOrders(page = 1): void {
+
+    if (this.loading()) return;
 
     this.loading.set(true);
 
     this.error.set('');
 
+    this.api.getOrders({
 
-    this.orderService
-      .getAllOrders()
+      search: this.searchTerm().trim() || undefined,
+
+      status: this.statusFilter() === 'all'
+        ? undefined
+        : this.statusFilter(),
+
+      paymentStatus: this.paymentFilter() === 'all'
+        ? undefined
+        : this.paymentFilter(),
+
+      pageNumber: page,
+      pageSize: 8
+
+    })
+      .pipe(
+
+        takeUntilDestroyed(this.destroyRef),
+
+        finalize(() => this.loading.set(false))
+
+      )
       .subscribe({
 
-        next: (orders) => {
+        next: result => {
 
-          this.orders.set(orders);
+          this.orders.set(result.items);
 
-          this.loading.set(false);
+          this.page.set(result.pageNumber);
+
+          this.totalPages.set(result.totalPages);
+
+          this.totalCount.set(result.totalCount);
 
         },
 
-
         error: () => {
 
-          this.error.set(
-            'Failed to load orders.'
-          );
+          this.orders.set([]);
 
-          this.loading.set(false);
-
-
-          this.toastService.error(
-            'Failed to load orders.'
-          );
+          this.error.set('Failed to load orders.');
 
         }
 
@@ -165,62 +156,41 @@ export class OrdersComponent {
 
   setPaymentFilter(value: string): void {
 
-    if (value === 'COD') {
+    if (this.loading()) return;
 
-      this.paymentFilter.set('COD');
+    this.paymentFilter.set(value);
 
-    }
-
-    else if (value === 'UPI') {
-
-      this.paymentFilter.set('UPI');
-
-    }
-
-    else if (value === 'CARD') {
-
-      this.paymentFilter.set('CARD');
-
-    }
-
-    else {
-
-      this.paymentFilter.set('all');
-
-    }
+    this.loadOrders(1);
 
   }
 
 
   setStatusFilter(value: string): void {
 
-    if (value === 'pending') {
+    if (this.loading()) return;
 
-      this.statusFilter.set('pending');
+    this.statusFilter.set(value);
 
-    }
+    this.loadOrders(1);
 
-    else if (value === 'confirmed') {
+  }
 
-      this.statusFilter.set('confirmed');
 
-    }
+  nextStatus(status: string): string | null {
 
-    else if (value === 'delivered') {
+    switch (status.toLowerCase()) {
 
-      this.statusFilter.set('delivered');
+      case 'confirmed':
+        return 'Processing';
 
-    }
+      case 'processing':
+        return 'Shipped';
 
-    else if (value === 'cancelled') {
+      case 'shipped':
+        return 'Delivered';
 
-      this.statusFilter.set('cancelled');
-
-    }
-
-    else {
-
-      this.statusFilter.set('all');
+      default:
+        return null;
 
     }
 
@@ -228,137 +198,53 @@ export class OrdersComponent {
 
 
   changeOrderStatus(
-    orderId: string,
-    newStatus: Order['status']
+    order: AdminOrder,
+    select: HTMLSelectElement
   ): void {
 
-    const order = this.orders().find(
-      order => order.id === orderId
-    );
+    const status = select.value;
 
-
-    if (!order) {
-
-      return;
-
-    }
-
-
-    // Delivered and cancelled orders cannot be changed
+    select.value = '';
 
     if (
-      order.status === 'delivered' ||
-      order.status === 'cancelled'
-    ) {
 
-      return;
+      !status ||
+      status !== this.nextStatus(order.status) ||
+      this.updatingOrderId() !== null
 
-    }
+    ) return;
 
+    if (!window.confirm(`Mark this order as ${status}?`)) return;
 
-    // Validate status transition
+    this.updatingOrderId.set(order.orderId);
 
-    if (
-      !this.isValidStatusChange(
-        order.status,
-        newStatus
-      )
-    ) {
+    this.api.updateStatus(order.orderId, status)
+      .pipe(
 
-      this.error.set(
-        'This order status cannot be changed in that way.'
-      );
+        takeUntilDestroyed(this.destroyRef),
 
+        finalize(() => this.updatingOrderId.set(null))
 
-      this.toastService.error(
-        'This order status cannot be changed in that way.'
-      );
-
-
-      return;
-
-    }
-
-
-    // Confirm cancellation
-
-    if (newStatus === 'cancelled') {
-
-      const confirmed = window.confirm(
-        'Are you sure you want to cancel this order?'
-      );
-
-
-      if (!confirmed) {
-
-        return;
-
-      }
-
-
-      this.cancelOrder(orderId);
-
-      return;
-
-    }
-
-
-    // Update status
-
-    this.updatingOrderId.set(orderId);
-
-    this.error.set('');
-
-
-    this.orderService
-      .updateOrder(
-        orderId,
-        {
-          status: newStatus
-        }
       )
       .subscribe({
 
-        next: (updatedOrder) => {
+        next: () => {
 
-          this.orders.update(orders =>
+          this.toast.success('Order status updated.');
 
-            orders.map(order =>
-
-              order.id === updatedOrder.id
-
-                ? updatedOrder
-
-                : order
-
-            )
-
-          );
-
-
-          this.updatingOrderId.set(null);
-
-
-          this.toastService.success(
-            'Order status updated successfully.'
-          );
+          this.loadOrders(1);
 
         },
 
+        error: error => {
 
-        error: () => {
-
-          this.error.set(
-            'Failed to update order status.'
+          this.toast.error(
+            error.error?.detail ||
+            error.error?.message ||
+            'Unable to update order status.'
           );
 
-
-          this.updatingOrderId.set(null);
-
-
-          this.toastService.error(
-            'Failed to update order status.'
-          );
+          this.loadOrders(1);
 
         }
 
@@ -367,91 +253,27 @@ export class OrdersComponent {
   }
 
 
-  cancelOrder(orderId: string): void {
+  statusClass(status: string): string {
 
-    this.updatingOrderId.set(orderId);
+    switch (status.toLowerCase()) {
 
-    this.error.set('');
+      case 'confirmed':
+        return 'bg-[#EEF3F8] text-[#456A94]';
 
+      case 'processing':
+      case 'shipped':
+        return 'bg-purple-100 text-purple-700';
 
-    this.orderService
-      .cancelOrder(orderId)
-      .subscribe({
+      case 'delivered':
+        return 'bg-[#EAF5ED] text-[#34754B]';
 
-        next: (updatedOrder) => {
+      case 'cancelled':
+        return 'bg-[#FBECEC] text-[#B94A48]';
 
-          this.orders.update(orders =>
-
-            orders.map(order =>
-
-              order.id === updatedOrder.id
-
-                ? updatedOrder
-
-                : order
-
-            )
-
-          );
-
-
-          this.updatingOrderId.set(null);
-
-
-          this.toastService.success(
-            'Order cancelled successfully.'
-          );
-
-        },
-
-
-        error: () => {
-
-          this.error.set(
-            'Failed to cancel order.'
-          );
-
-
-          this.updatingOrderId.set(null);
-
-
-          this.toastService.error(
-            'Failed to cancel order.'
-          );
-
-        }
-
-      });
-
-  }
-
-
-  private isValidStatusChange(
-    currentStatus: Order['status'],
-    newStatus: Order['status']
-  ): boolean {
-
-    if (currentStatus === 'pending') {
-
-      return (
-        newStatus === 'confirmed' ||
-        newStatus === 'cancelled'
-      );
+      default:
+        return 'bg-[#FFF3E5] text-[#A86619]';
 
     }
-
-
-    if (currentStatus === 'confirmed') {
-
-      return (
-        newStatus === 'delivered' ||
-        newStatus === 'cancelled'
-      );
-
-    }
-
-
-    return false;
 
   }
 

@@ -1,283 +1,159 @@
 import { Injectable, inject } from '@angular/core';
-
-import {
-    Actions,
-    createEffect,
-    ofType
-} from '@ngrx/effects';
-
+import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
 
 import {
-    catchError,
-    concatMap,
-    map,
-    of,
-    switchMap,
-    take
+  Observable,
+  catchError,
+  concat,
+  concatMap,
+  map,
+  of,
+  startWith,
+  switchMap,
+  take,
+  takeUntil,
+  tap
 } from 'rxjs';
 
-import { carts } from '../../core/services/cart/carts.service';
-
-import { Auth } from '../../core/services/auth/auth.service';
+import { CartApiService } from '../../core/services/cart/cart-api.service';
+import { ToastService } from '../../core/services/toast/toast';
 
 import {
-    loadCart,
-    loadCartSuccess,
-    loadCartFailure,
-    setCartId,
-    addToCart,
-    removeFromCart,
-    increaseQuantity,
-    decreaseQuantity,
-    clearCart
+  loadCart,
+  loadCartSuccess,
+  loadCartFailure,
+  addToCart,
+  removeFromCart,
+  increaseQuantity,
+  decreaseQuantity,
+  clearCart,
+  resetCart,
+  cartRequestStarted
 } from './cart.actions';
 
-import {
-    selectCartState
-} from './cart.selectors';
-
+import { selectCartState } from './cart.selectors';
 
 @Injectable()
 export class CartEffects {
 
-    private actions$ = inject(Actions);
+  private actions$ = inject(Actions);
+  private api = inject(CartApiService);
+  private store = inject(Store);
+  private toast = inject(ToastService);
 
-    private cartService = inject(carts);
+  cartSession$ = createEffect(() =>
+    this.actions$.pipe(
 
-    private store = inject(Store);
+      ofType(loadCart),
 
-    private auth = inject(Auth);
-
-
-    // =========================
-    // LOAD CART
-    // =========================
-
-    loadCart$ = createEffect(() =>
-
+      switchMap(({ userId }) =>
         this.actions$.pipe(
 
-            ofType(loadCart),
+          ofType(
+            addToCart,
+            removeFromCart,
+            increaseQuantity,
+            decreaseQuantity,
+            clearCart
+          ),
 
-            switchMap(({ userId }) =>
+          startWith(loadCart({ userId })),
 
-                this.cartService
-                    .getCart(userId)
+          concatMap(action =>
+            this.store.select(selectCartState).pipe(
 
-                    .pipe(
+              take(1),
 
-                        switchMap(carts => {
+              switchMap(state => {
 
-                            if (carts.length > 0) {
+                let request$: Observable<unknown> = of(null);
 
-                                const cart = carts[0];
+                let message = '';
 
-                                return of(
+                if (action.type === addToCart.type) {
 
-                                    loadCartSuccess({
+                  request$ = this.api.addItem(
+                    String(action.product.id), 1
+                  );
 
-                                        cartId: cart.id,
+                  message = 'Added to cart';
 
-                                        userId: cart.userId,
+                } else if (action.type === removeFromCart.type) {
 
-                                        items: cart.items
+                  request$ = this.api.removeItem(
+                    String(action.productId)
+                  );
 
-                                    })
+                  message = 'Item removed from cart';
 
-                                );
+                } else if (action.type === clearCart.type) {
 
-                            }
+                  request$ = this.api.clearCart();
 
+                  message = 'Cart cleared successfully';
 
-                            return this.cartService
+                } else if (
+                  action.type === increaseQuantity.type ||
+                  action.type === decreaseQuantity.type
+                ) {
 
-                                .createCart({
+                  const id = String(action.productId);
 
-                                    userId,
+                  const item = state.items.find(
+                    x => x.productId === id
+                  );
 
-                                    items: []
+                  if (item) {
 
-                                })
+                    const quantity = item.quantity +
+                      (action.type === increaseQuantity.type ? 1 : -1);
 
-                                .pipe(
+                    request$ = quantity <= 0
+                      ? this.api.removeItem(id)
+                      : this.api.updateQuantity(id, quantity);
+                  }
+                }
 
-                                    map(cart =>
+                return concat(
+                  of(cartRequestStarted()),
 
-                                        loadCartSuccess({
+                  request$.pipe(
 
-                                            cartId: cart.id,
+                    switchMap(() => this.api.getCart()),
 
-                                            userId: cart.userId,
+                    tap(() => {
+                      if (message) this.toast.success(message);
+                    }),
 
-                                            items: cart.items
+                    map(cart =>
+                      loadCartSuccess({ userId, cart })
+                    ),
 
-                                        })
+                    catchError(error => {
 
-                                    )
+                      const detail =
+                        error.error?.detail ?? error.error?.message;
 
-                                );
+                      const message = typeof detail === 'string'
+                        ? detail
+                        : 'Unable to update cart. Please retry.';
 
-                        }),
+                      this.toast.error(message);
 
-
-                        catchError(error => {
-
-                            console.error(
-                                'Cart load failed:',
-                                error
-                            );
-
-                            return of(
-
-                                loadCartFailure({
-
-                                    error:
-                                        'Failed to load cart'
-
-                                })
-
-                            );
-
-                        })
-
-                    )
-
+                      return of(loadCartFailure({
+                        error: message
+                      }));
+                    })
+                  )
+                );
+              })
             )
+          ),
 
+          takeUntil(this.actions$.pipe(ofType(resetCart)))
         )
-
-    );
-
-
-    // =========================
-    // SYNC CART
-    // =========================
-
-    syncCart$ = createEffect(() =>
-
-        this.actions$.pipe(
-
-            ofType(
-
-                addToCart,
-
-                removeFromCart,
-
-                increaseQuantity,
-
-                decreaseQuantity,
-
-                clearCart
-
-            ),
-
-
-            concatMap(() =>
-
-                this.store
-                    .select(selectCartState)
-
-                    .pipe(
-
-                        take(1),
-
-                        switchMap(state => {
-
-                            const user =
-                                this.auth.currentUser();
-
-
-                            const userId =
-                                user?.id;
-
-
-                            if (!userId) {
-
-                                console.error(
-                                    'No logged-in user'
-                                );
-
-                                return of();
-
-                            }
-
-
-                            if (!state.cartId) {
-
-                                console.error(
-                                    'Cart ID is missing'
-                                );
-
-                                return of();
-
-                            }
-
-
-                            console.log(
-                                'Updating cart:',
-                                state.cartId
-                            );
-
-
-                            console.log(
-                                'Items being saved:',
-                                state.items
-                            );
-
-
-                            return this.cartService
-
-                                .updateCart(
-
-                                    state.cartId,
-
-                                    state.items
-
-                                )
-
-                                .pipe(
-
-                                    map(cart => {
-
-                                        console.log(
-                                            'Cart successfully saved:',
-                                            cart
-                                        );
-
-
-                                        return setCartId({
-
-                                            cartId:
-                                                cart.id
-
-                                        });
-
-                                    }),
-
-
-                                    catchError(error => {
-
-                                        console.error(
-                                            'Cart update failed:',
-                                            error
-                                        );
-
-
-                                        return of();
-
-                                    })
-
-                                );
-
-                        })
-
-                    )
-
-            )
-
-        )
-
-    );
-
+      )
+    )
+  );
 }

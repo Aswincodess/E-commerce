@@ -5,9 +5,11 @@ import {
 
 import { inject } from '@angular/core';
 
+import { toObservable } from '@angular/core/rxjs-interop';
+
 import {
-  of,
-  catchError,
+  filter,
+  take,
   map
 } from 'rxjs';
 
@@ -16,82 +18,43 @@ import { Auth } from '../services/auth/auth.service';
 
 export const guestGuard: CanActivateFn = () => {
 
-  const router =
-    inject(Router);
+  const auth = inject(Auth);
 
-  const auth =
-    inject(Auth);
+  const router = inject(Router);
 
+  return toObservable(auth.isInitializing).pipe(
 
-  const userId =
-    localStorage.getItem('userId');
+    // Wait until session restoration completes
+    filter(isInitializing => !isInitializing),
 
+    // Complete after receiving the first valid state
+    take(1),
 
-  // No logged-in user
-  // Allow login/register
+    map(() => {
 
-  if (!userId) {
+      // Allow guests to access login/register
+      if (!auth.isAuthenticated()) {
 
-    return true;
+        return true;
 
-  }
+      }
 
-
-  return auth
-    .restoreUser(userId)
-    .pipe(
-
-      map(user => {
-
-        if (!user) {
-
-          localStorage.removeItem(
-            'userId'
-          );
-
-          localStorage.removeItem(
-            'userName'
-          );
-
-          return true;
-
-        }
-
-
-        // Admin
-
-        if (user.role === 'admin') {
-
-          return router.createUrlTree([
-            '/admin/dashboard'
-          ]);
-
-        }
-
-
-        // Normal user
+      // Redirect authenticated Admin
+      if (auth.isAdmin()) {
 
         return router.createUrlTree([
-          '/home'
+          '/admin/dashboard'
         ]);
 
-      }),
+      }
 
+      // Redirect authenticated Customer
+      return router.createUrlTree([
+        '/home'
+      ]);
 
-      catchError(() => {
+    })
 
-        localStorage.removeItem(
-          'userId'
-        );
-
-        localStorage.removeItem(
-          'userName'
-        );
-
-        return of(true);
-
-      })
-
-    );
+  );
 
 };

@@ -22,7 +22,15 @@
 
         </div>
 
-        <!-- Wishlist Products -->
+            @if (wishlistLoading$ | async) {
+      <p class="mb-4 text-center">Updating wishlist...</p>
+    }
+
+    @if (wishlistError$ | async; as error) {
+      <p class="mb-4 text-center text-red-600">{{ error }}</p>
+    }
+
+    <!-- Wishlist Products -->
         @if (wishlistProducts$ | async; as products) {
 
         @if (products.length === 0) {
@@ -63,7 +71,7 @@
 
                     <p class="text-lg font-medium">₹{{ product.price }}</p>
 
-                    <button type="button" (click)="addToCart(product)"
+                    <button type="button" (click)="addToCart(product)" [disabled]="!product.isAvailable || product.stock <= 0"
                         class="mt-5 w-full bg-black py-3 text-xs uppercase tracking-widest text-white transition hover:bg-gray-800">
                         Add to Cart
                     </button>

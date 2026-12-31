@@ -1,3 +1,13 @@
+import { catchError, finalize, shareReplay } from 'rxjs';
+
+import {
+  ProductApiService
+} from '../../core/services/product/product-api.service';
+
+import {
+  mapProduct
+} from '../../core/utils/product.mapper';
+
 import {
   Component,
   inject,
@@ -191,43 +201,55 @@ export class ProductDetails {
   }
 
 
-  // Product
+  private productApi = inject(ProductApiService);
 
-  product$ =
-    this.route.paramMap.pipe(
+  detailLoading = signal(true);
 
-      switchMap(params => {
+  detailError = signal('');
 
-        const id =
-          params.get('id')!;
+  // Product details from backend
 
+  product$ = this.route.paramMap.pipe(
 
-        return this.store
-          .select(
-            selectProductById(id)
-          )
-          .pipe(
+    switchMap(params => {
 
-            map(product => {
+      const id = params.get('id');
 
-              if (
-                product &&
-                !product.isDeleted
-              ) {
+      this.selectedImage.set(0);
+      this.detailError.set('');
 
-                return product;
+      if (!id) {
+        this.detailLoading.set(false);
+        this.detailError.set('Product not found.');
+        return of(undefined);
+      }
 
-              }
+      this.detailLoading.set(true);
 
-              return undefined;
+      return this.productApi.getProductById(id).pipe(
 
-            })
+        map(product => mapProduct(product)),
 
+        catchError(error => {
+
+          this.detailError.set(
+            error.status === 404
+              ? 'Product not found.'
+              : 'Unable to load product details.'
           );
 
-      })
+          return of(undefined);
+        }),
 
-    );
+        finalize(() => this.detailLoading.set(false))
+      );
+    }),
+
+    shareReplay({
+      bufferSize: 1,
+      refCount: true
+    })
+  );
 
 
   // Related products
@@ -300,7 +322,7 @@ export class ProductDetails {
   // Toggle wishlist
 
   toggleWishlist(
-    productId: number
+    productId: string | number
   ): void {
 
     if (
@@ -333,9 +355,7 @@ export class ProductDetails {
             );
 
 
-            this.toastService.success(
-              'Removed from wishlist'
-            );
+            
 
           } else {
 
@@ -346,9 +366,7 @@ export class ProductDetails {
             );
 
 
-            this.toastService.success(
-              'Added to wishlist'
-            );
+            
 
           }
 
@@ -361,7 +379,7 @@ export class ProductDetails {
   // Check whether product is in wishlist
 
   isInWishlist(
-    productId: number
+    productId: string | number
   ) {
 
     return this.store.select(
@@ -462,9 +480,7 @@ export class ProductDetails {
         );
 
 
-        this.toastService.success(
-          'Added to cart'
-        );
+        
 
       });
 

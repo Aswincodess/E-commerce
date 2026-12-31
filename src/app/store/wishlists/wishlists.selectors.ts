@@ -1,80 +1,88 @@
-import { createFeatureSelector, createSelector } from '@ngrx/store';
+import {
+  createFeatureSelector,
+  createSelector
+} from '@ngrx/store';
 
 import { WishlistState } from './wishlists.state';
-import { selectAllProducts } from '../products/products.selectors';
 
+import {
+  selectAllProducts
+} from '../products/products.selectors';
 
-// Get wishlist state
+import { products } from '../../core/models/product.model';
+
+import {
+  resolveProductImageUrl
+} from '../../core/utils/product-image-url';
+
 export const selectWishlistState =
-    createFeatureSelector<WishlistState>('wishlist');
+  createFeatureSelector<WishlistState>('wishlist');
 
+export const selectWishlistProductIds = createSelector(
+  selectWishlistState,
+  state => state.productIds
+);
 
-// Get product IDs in wishlist
-export const selectWishlistProductIds =
-    createSelector(
-        selectWishlistState,
-        state => state.productIds
+export const selectWishlistUserId = createSelector(
+  selectWishlistState,
+  state => state.userId
+);
+
+export const selectWishlistId = createSelector(
+  selectWishlistState,
+  () => null
+);
+
+export const selectWishlistLoading = createSelector(
+  selectWishlistState,
+  state => state.loading
+);
+
+export const selectWishlistError = createSelector(
+  selectWishlistState,
+  state => state.error
+);
+
+export const selectWishlistCount = createSelector(
+  selectWishlistState,
+  state => state.totalItems
+);
+
+export const selectIsInWishlist = (productId: string | number) =>
+  createSelector(
+    selectWishlistProductIds,
+    ids => ids.some(id => String(id) === String(productId))
+  );
+
+export const selectWishlistProducts = createSelector(
+  selectWishlistState,
+  selectAllProducts,
+
+  (state, catalogue) => state.items.map(item => {
+
+    const product = catalogue.find(
+      p => String(p.id) === item.productId
     );
 
+    const view: products = {
+      id: item.productId,
+      name: item.name,
+      price: item.price,
+      image: resolveProductImageUrl(item.imageUrl) ?? '',
+      brand: item.brand,
+      category: product?.category ?? '',
+      subcategory: product?.subcategory ?? '',
+      description: product?.description ?? '',
+      specifications: product?.specifications ?? {},
+      rating: item.rating,
+      stock: item.stock,
+      maxQuantity: product?.maxQuantity ?? 0,
+      isDeleted: !item.isAvailable
+    };
 
-// Get wishlist ID
-export const selectWishlistId =
-    createSelector(
-        selectWishlistState,
-        state => state.wishlistId
-    );
-
-
-// Get user ID
-export const selectWishlistUserId =
-    createSelector(
-        selectWishlistState,
-        state => state.userId
-    );
-
-
-// Get loading state
-export const selectWishlistLoading =
-    createSelector(
-        selectWishlistState,
-        state => state.loading
-    );
-
-
-// Get error
-export const selectWishlistError =
-    createSelector(
-        selectWishlistState,
-        state => state.error
-    );
-
-
-// Get wishlist count
-export const selectWishlistCount =
-    createSelector(
-        selectWishlistProductIds,
-        productIds => productIds.length
-    );
-
-
-// Get actual products in wishlist
-export const selectWishlistProducts =
-    createSelector(
-        selectWishlistProductIds,
-        selectAllProducts,
-        (productIds, products) => {
-
-            return products.filter(product =>
-                productIds.includes(product.id)
-            );
-
-        }
-    );
-
-
-// Check whether a product is in wishlist
-export const selectIsInWishlist = (productId: number) =>
-    createSelector(
-        selectWishlistProductIds,
-        productIds => productIds.includes(productId)
-    );
+    return {
+      ...view,
+      isAvailable: item.isAvailable
+    };
+  })
+);

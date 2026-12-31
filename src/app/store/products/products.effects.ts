@@ -1,51 +1,85 @@
 import { Injectable, inject } from '@angular/core';
-import { Actions, createEffect, ofType } from '@ngrx/effects';
-import { catchError, map, of, switchMap } from 'rxjs';
 
 import {
-    loadProducts,
-    loadProductsFailure,
-    loadProductsSuccess
+  Actions,
+  createEffect,
+  ofType
+} from '@ngrx/effects';
+
+import {
+  EMPTY,
+  catchError,
+  expand,
+  map,
+  of,
+  reduce,
+  switchMap
+} from 'rxjs';
+
+import {
+  loadProducts,
+  loadProductsFailure,
+  loadProductsSuccess
 } from './products.actions';
 
-import { ProductService } from '../../core/services/product/product.service';
+import {
+  ProductApiService
+} from '../../core/services/product/product-api.service';
+
+import {
+  products
+} from '../../core/models/product.model';
+
+import {
+  mapProduct
+} from '../../core/utils/product.mapper';
 
 @Injectable()
 export class ProductsEffects {
 
-    private actions$ = inject(Actions);
-    private productService = inject(ProductService);
+  private actions$ = inject(Actions);
 
-    loadProduct$ = createEffect(() =>
-        this.actions$.pipe(
+  private productApi = inject(ProductApiService);
 
-            ofType(loadProducts),
+  loadProduct$ = createEffect(() =>
+    this.actions$.pipe(
 
-            switchMap(() =>
-                this.productService.getProducts().pipe(
+      ofType(loadProducts),
 
-                    map(products =>
-                        loadProductsSuccess({
-                            products
-                        })
-                    ),
+      switchMap(() =>
+        this.productApi.getProducts({
+          pageNumber: 1,
+          pageSize: 50
+        }).pipe(
 
-                    catchError(() => {
+          expand(response =>
+            response.hasNextPage
+              ? this.productApi.getProducts({
+                  pageNumber: response.pageNumber + 1,
+                  pageSize: 50
+                })
+              : EMPTY
+          ),
 
-                        console.error(
-                            'Failed to load products.'
-                        );
+          reduce(
+            (all: products[], response) => [
+              ...all,
+              ...response.items.map(mapProduct)
+            ],
+            [] as products[]
+          ),
 
-                        return of(
-                            loadProductsFailure({
-                                error: 'Failed to load products'
-                            })
-                        );
+          map(products =>
+            loadProductsSuccess({ products })
+          ),
 
-                    })
-
-                )
-            )
+          catchError(() =>
+            of(loadProductsFailure({
+              error: 'Failed to load products.'
+            }))
+          )
         )
-    );
+      )
+    )
+  );
 }
