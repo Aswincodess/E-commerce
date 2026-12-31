@@ -1,0 +1,262 @@
+:host {
+    display: block;
+    font-family: Inter, "DM Sans", sans-serif;
+}
+
+.admin-shell {
+    --canvas: #0b1120;
+    --sidebar: #0f172a;
+    --panel: #162033;
+    --border: #263449;
+    --muted: #94a3b8;
+    --primary: #f1f5f9;
+    min-height: 100vh;
+    background: var(--canvas);
+    color: var(--primary);
+}
+
+.admin-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 50;
+    width: 248px;
+    display: flex;
+    flex-direction: column;
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+}
+
+.brand {
+    min-height: 86px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+}
+
+.brand-icon {
+    width: 39px;
+    height: 39px;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    background: #2563eb;
+    color: white;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.brand-name {
+    font-weight: 600;
+    font-size: 18px;
+    letter-spacing: -.5px;
+}
+
+.brand-subtitle {
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 2px;
+}
+
+.admin-navigation {
+    flex: 1;
+    padding: 24px 14px;
+    overflow-y: auto;
+}
+
+.nav-label {
+    margin: 0 12px 14px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+}
+
+.admin-navigation a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--muted);
+    padding: 12px 14px;
+    margin-bottom: 5px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    transition: background .2s, color .2s;
+}
+
+.admin-navigation a:hover {
+    background: #1a263b;
+    color: white;
+}
+
+.admin-navigation a.is-active {
+    background: #1d3153;
+    color: #93c5fd;
+    box-shadow: inset 3px 0 #3b82f6;
+}
+
+.admin-navigation i {
+    font-size: 20px;
+}
+
+.sidebar-footer {
+    border-top: 1px solid var(--border);
+    padding: 16px;
+}
+
+.admin-profile {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 8px;
+}
+
+.avatar {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    color: #bfdbfe;
+    background: #1d3153;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.admin-profile p {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.admin-profile span {
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.logout-button {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    width: 100%;
+    padding: 12px;
+    margin-top: 10px;
+    border-radius: 8px;
+    color: var(--muted);
+    text-align: left;
+    font-size: 13px;
+}
+
+.logout-button:hover {
+    color: #fca5a5;
+    background: #34202c;
+}
+
+.admin-main {
+    margin-left: 248px;
+    min-height: 100vh;
+    min-width: 0;
+}
+
+.admin-header {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 72px;
+    padding: 12px 28px;
+    background: #0f172a;
+    border-bottom: 1px solid var(--border);
+    z-index: 30;
+}
+
+.header-left,
+.header-account {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.header-left h1 {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.header-left p,
+.header-account {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.header-account i {
+    color: #60a5fa;
+    font-size: 20px;
+}
+
+.admin-content {
+    min-width: 0;
+    padding: 28px;
+    max-width: 1800px;
+    margin: 0 auto;
+}
+
+.menu-toggle,
+.menu-close,
+.mobile-overlay {
+    display: none;
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline: 2px solid #60a5fa;
+    outline-offset: 3px;
+}
+
+@media (max-width: 1023px) {
+    .admin-sidebar {
+        transform: translateX(-100%);
+        transition: transform .25s ease;
+    }
+
+    .admin-sidebar.sidebar-open {
+        transform: translateX(0);
+    }
+
+    .admin-main {
+        margin-left: 0;
+    }
+
+    .menu-toggle,
+    .menu-close {
+        display: block;
+        font-size: 22px;
+        color: var(--muted);
+    }
+
+    .menu-close {
+        margin-left: auto;
+    }
+
+    .mobile-overlay {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: #020617aa;
+        z-index: 40;
+    }
+
+    .admin-content {
+        padding: 18px;
+    }
+
+    .admin-header {
+        padding: 12px 18px;
+    }
+
+    .header-account span {
+        display: none;
+    }
+}

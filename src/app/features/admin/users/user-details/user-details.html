@@ -1,31 +1,93 @@
-<div class="min-h-screen bg-[#F7F3EC] p-6 md:p-10">
+<div class="min-h-screen bg-[#0B1120] text-slate-100">
 
-    <a
-        routerLink="/admin/users"
-        class="mb-8 inline-block text-sm font-semibold text-[#D4552B]">
+    <div class="mx-auto max-w-6xl">
 
-        Back to Customers
+        <!-- PAGE HEADER -->
 
-    </a>
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+
+            <div>
+
+                <p class="mb-2 text-xs text-slate-400">
+                    Admin / Customers / Details
+                </p>
+
+                <h1 class="text-2xl font-semibold tracking-tight">
+                    Customer Details
+                </h1>
+
+                <p class="mt-2 text-sm text-slate-400">
+                    View customer information and manage account access.
+                </p>
+
+            </div>
+
+            <a routerLink="/admin/users" class="inline-flex items-center gap-2 rounded-lg
+                       border border-[#334155] bg-[#162033]
+                       px-4 py-2.5 text-sm font-medium text-slate-300
+                       transition hover:bg-[#24344D]">
+
+                <i class="ti ti-arrow-left"></i>
+
+                Back to Customers
+
+            </a>
+
+        </div>
 
 
-    @if (loading()) {
+        <!-- LOADING STATE -->
 
-        <p class="py-16 text-center">
+        @if (loading()) {
 
-            Loading customer details...
+        <div class="flex min-h-[300px] flex-col items-center
+                        justify-center rounded-xl border border-[#263449]
+                        bg-[#162033]">
 
-        </p>
+            <div class="mb-4 h-9 w-9 animate-spin rounded-full
+                            border-4 border-slate-700 border-t-blue-500">
+            </div>
 
-    }
+            <p class="font-medium text-slate-200">
+                Loading customer details
+            </p>
 
-    @else if (error()) {
+            <p class="mt-2 text-sm text-slate-400">
+                Retrieving account information...
+            </p>
 
-        <div class="rounded-xl bg-red-50 p-5 text-red-700">
+        </div>
 
-            {{ error() }}
+        }
 
-            <button (click)="loadUser()" class="ml-4 underline">
+
+        <!-- ERROR STATE -->
+
+        @else if (error()) {
+
+        <div class="flex flex-wrap items-center gap-3 rounded-xl
+                        border border-red-500/20 bg-red-500/10 p-5">
+
+            <i class="ti ti-alert-circle text-2xl text-red-400"></i>
+
+            <div class="flex-1">
+
+                <p class="font-semibold text-red-300">
+                    Unable to load customer
+                </p>
+
+                <p class="mt-1 text-sm text-red-400">
+                    {{ error() }}
+                </p>
+
+            </div>
+
+            <button type="button" (click)="loadUser()" class="inline-flex items-center gap-2 rounded-lg
+                           border border-red-500/30 px-4 py-2
+                           text-sm text-red-300 transition
+                           hover:bg-red-500/10">
+
+                <i class="ti ti-refresh"></i>
 
                 Retry
 
@@ -33,137 +95,544 @@
 
         </div>
 
-    }
+        }
 
-    @else if (user(); as customer) {
 
-        <div class="mx-auto max-w-4xl rounded-2xl bg-white p-8 shadow-sm">
+        <!-- CUSTOMER CONTENT -->
 
-            <div class="mb-8 flex items-center gap-5">
+        @else if (user(); as customer) {
 
-                <div class="flex h-20 w-20 items-center justify-center rounded-xl bg-[#FCE8DC] text-3xl font-semibold text-[#D4552B]">
+        <div class="space-y-6">
 
-                    {{ customer.name.charAt(0).toUpperCase() }}
+            <!-- CUSTOMER PROFILE -->
 
+            <section class="overflow-hidden rounded-xl
+                                border border-[#263449] bg-[#162033]">
+
+                <div class="h-24 border-b border-[#263449]
+                                bg-gradient-to-r from-[#1D3153]
+                                via-[#162A46] to-[#162033]">
                 </div>
 
-                <div>
+                <div class="px-6 pb-6">
 
-                    <h1 class="text-2xl font-semibold">
+                    <div class="-mt-10 flex flex-wrap items-end
+                                    justify-between gap-4">
 
+                        <div class="flex h-20 w-20 shrink-0
+                                        items-center justify-center
+                                        rounded-2xl border-4 border-[#162033]
+                                        bg-[#2563EB] text-3xl
+                                        font-semibold text-white">
+
+                            {{ customer.name.charAt(0).toUpperCase() }}
+
+                        </div>
+
+                        <!-- ACCOUNT STATUS -->
+
+                        @if (customer.isActive) {
+
+                        <span class="inline-flex items-center gap-2
+                                             rounded-full bg-emerald-500/10
+                                             px-4 py-2 text-xs font-medium
+                                             text-emerald-400">
+
+                            <span class="h-2 w-2 rounded-full
+                                                 bg-emerald-400">
+                            </span>
+
+                            Active Account
+
+                        </span>
+
+                        }
+
+                        @else {
+
+                        <span class="inline-flex items-center gap-2
+                                             rounded-full bg-red-500/10
+                                             px-4 py-2 text-xs font-medium
+                                             text-red-400">
+
+                            <span class="h-2 w-2 rounded-full
+                                                 bg-red-400">
+                            </span>
+
+                            Blocked Account
+
+                        </span>
+
+                        }
+
+                    </div>
+
+                    <h2 class="mt-4 text-2xl font-semibold">
                         {{ customer.name }}
+                    </h2>
 
-                    </h1>
-
-                    <p class="mt-1 text-gray-500">
-
+                    <p class="mt-2 break-all text-sm text-slate-400">
                         {{ customer.email }}
-
                     </p>
+
+                    <div class="mt-5 flex flex-wrap items-center gap-3">
+
+                        <span class="inline-flex items-center gap-2
+                                         rounded-lg bg-blue-500/10
+                                         px-3 py-1.5 text-xs text-blue-300">
+
+                            <i class="ti ti-user"></i>
+
+                            Customer
+
+                        </span>
+
+                        @if (customer.isEmailVerified) {
+
+                        <span class="inline-flex items-center gap-2
+                                             rounded-lg bg-emerald-500/10
+                                             px-3 py-1.5 text-xs
+                                             text-emerald-400">
+
+                            <i class="ti ti-circle-check"></i>
+
+                            Email Verified
+
+                        </span>
+
+                        }
+
+                        @else {
+
+                        <span class="inline-flex items-center gap-2
+                                             rounded-lg bg-amber-500/10
+                                             px-3 py-1.5 text-xs
+                                             text-amber-400">
+
+                            <i class="ti ti-alert-circle"></i>
+
+                            Email Unverified
+
+                        </span>
+
+                        }
+
+                    </div>
 
                 </div>
 
-            </div>
+            </section>
 
 
-            <div class="grid gap-5 sm:grid-cols-2">
+            <!-- CUSTOMER INFORMATION -->
 
-                <div class="rounded-xl bg-gray-50 p-5">
+            <section class="rounded-xl border border-[#263449]
+                                bg-[#162033] p-6">
 
-                    <p class="text-xs text-gray-500">Customer ID</p>
+                <div class="mb-6 flex items-center gap-3">
 
-                    <p class="mt-2 break-all font-semibold">
-                        {{ customer.id }}
-                    </p>
+                    <div class="flex h-10 w-10 items-center
+                                    justify-center rounded-lg
+                                    bg-blue-500/10 text-blue-400">
 
-                </div>
+                        <i class="ti ti-id text-xl"></i>
 
-                <div class="rounded-xl bg-gray-50 p-5">
+                    </div>
 
-                    <p class="text-xs text-gray-500">Phone</p>
+                    <div>
 
-                    <p class="mt-2 font-semibold">
-                        {{ customer.phone }}
-                    </p>
+                        <h2 class="font-semibold">
+                            Customer Information
+                        </h2>
 
-                </div>
+                        <p class="mt-1 text-xs text-slate-400">
+                            Personal and account information
+                        </p>
 
-                <div class="rounded-xl bg-gray-50 p-5">
-
-                    <p class="text-xs text-gray-500">Email Verification</p>
-
-                    <p class="mt-2 font-semibold">
-
-                        {{ customer.isEmailVerified
-                            ? 'Verified'
-                            : 'Unverified' }}
-
-                    </p>
+                    </div>
 
                 </div>
 
-                <div class="rounded-xl bg-gray-50 p-5">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 
-                    <p class="text-xs text-gray-500">Account Status</p>
+                    <!-- CUSTOMER ID -->
 
-                    <p class="mt-2 font-semibold">
+                    <div class="rounded-xl border border-[#263449]
+                                    bg-[#0F172A] p-5">
 
-                        {{ customer.isActive
-                            ? 'Active'
-                            : 'Blocked' }}
+                        <div class="flex items-center gap-2
+                                        text-xs text-slate-400">
 
-                    </p>
+                            <i class="ti ti-fingerprint text-lg text-blue-400"></i>
 
-                </div>
+                            Customer ID
 
-                <div class="rounded-xl bg-gray-50 p-5">
+                        </div>
 
-                    <p class="text-xs text-gray-500">Created At</p>
+                        <p class="mt-3 break-all text-sm
+                                      font-medium text-slate-200">
 
-                    <p class="mt-2 font-semibold">
+                            {{ customer.id }}
 
-                        {{ customer.createdAt | date:'medium' }}
+                        </p>
 
-                    </p>
+                    </div>
 
-                </div>
 
-                <div class="rounded-xl bg-gray-50 p-5">
+                    <!-- PHONE -->
 
-                    <p class="text-xs text-gray-500">Last Updated</p>
+                    <div class="rounded-xl border border-[#263449]
+                                    bg-[#0F172A] p-5">
 
-                    <p class="mt-2 font-semibold">
+                        <div class="flex items-center gap-2
+                                        text-xs text-slate-400">
 
-                        {{ customer.updatedAt
+                            <i class="ti ti-phone text-lg text-blue-400"></i>
+
+                            Phone Number
+
+                        </div>
+
+                        <p class="mt-3 text-sm font-medium text-slate-200">
+
+                            {{ customer.phone }}
+
+                        </p>
+
+                    </div>
+
+
+                    <!-- EMAIL VERIFICATION -->
+
+                    <div class="rounded-xl border border-[#263449]
+                                    bg-[#0F172A] p-5">
+
+                        <div class="flex items-center gap-2
+                                        text-xs text-slate-400">
+
+                            <i class="ti ti-mail-check text-lg text-blue-400"></i>
+
+                            Email Verification
+
+                        </div>
+
+                        <div class="mt-3">
+
+                            @if (customer.isEmailVerified) {
+
+                            <span class="inline-flex items-center gap-2
+                                                 rounded-full bg-emerald-500/10
+                                                 px-3 py-1.5 text-xs
+                                                 font-medium text-emerald-400">
+
+                                <i class="ti ti-circle-check"></i>
+
+                                Verified
+
+                            </span>
+
+                            }
+
+                            @else {
+
+                            <span class="inline-flex items-center gap-2
+                                                 rounded-full bg-amber-500/10
+                                                 px-3 py-1.5 text-xs
+                                                 font-medium text-amber-400">
+
+                                <i class="ti ti-alert-circle"></i>
+
+                                Unverified
+
+                            </span>
+
+                            }
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- ACCOUNT STATUS -->
+
+                    <div class="rounded-xl border border-[#263449]
+                                    bg-[#0F172A] p-5">
+
+                        <div class="flex items-center gap-2
+                                        text-xs text-slate-400">
+
+                            <i class="ti ti-shield-check text-lg text-blue-400"></i>
+
+                            Account Status
+
+                        </div>
+
+                        <div class="mt-3">
+
+                            @if (customer.isActive) {
+
+                            <span class="inline-flex items-center gap-2
+                                                 rounded-full bg-emerald-500/10
+                                                 px-3 py-1.5 text-xs
+                                                 font-medium text-emerald-400">
+
+                                <i class="ti ti-circle-check"></i>
+
+                                Active
+
+                            </span>
+
+                            }
+
+                            @else {
+
+                            <span class="inline-flex items-center gap-2
+                                                 rounded-full bg-red-500/10
+                                                 px-3 py-1.5 text-xs
+                                                 font-medium text-red-400">
+
+                                <i class="ti ti-ban"></i>
+
+                                Blocked
+
+                            </span>
+
+                            }
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- CREATED DATE -->
+
+                    <div class="rounded-xl border border-[#263449]
+                                    bg-[#0F172A] p-5">
+
+                        <div class="flex items-center gap-2
+                                        text-xs text-slate-400">
+
+                            <i class="ti ti-calendar-plus text-lg text-blue-400"></i>
+
+                            Account Created
+
+                        </div>
+
+                        <p class="mt-3 text-sm font-medium text-slate-200">
+
+                            {{ customer.createdAt | date:'medium' }}
+
+                        </p>
+
+                    </div>
+
+
+                    <!-- LAST UPDATED -->
+
+                    <div class="rounded-xl border border-[#263449]
+                                    bg-[#0F172A] p-5">
+
+                        <div class="flex items-center gap-2
+                                        text-xs text-slate-400">
+
+                            <i class="ti ti-clock text-lg text-blue-400"></i>
+
+                            Last Updated
+
+                        </div>
+
+                        <p class="mt-3 text-sm font-medium text-slate-200">
+
+                            {{ customer.updatedAt
                             ? (customer.updatedAt | date:'medium')
                             : 'Not updated' }}
 
-                    </p>
+                        </p>
+
+                    </div>
 
                 </div>
 
-            </div>
+            </section>
 
 
-            <div class="mt-8">
+            <!-- ACCOUNT MANAGEMENT -->
 
-                <button
-                    (click)="toggleStatus(customer)"
-                    [disabled]="changing()"
-                    class="rounded-xl bg-[#D4552B] px-6 py-3 text-white disabled:opacity-50">
+            <section class="rounded-xl border border-[#263449]
+                                bg-[#162033] p-6">
 
-                    {{ changing()
+                <div class="mb-5 flex items-center gap-3">
+
+                    <div class="flex h-10 w-10 items-center
+                                    justify-center rounded-lg
+                                    bg-violet-500/10 text-violet-400">
+
+                        <i class="ti ti-shield-lock text-xl"></i>
+
+                    </div>
+
+                    <div>
+
+                        <h2 class="font-semibold">
+                            Account Management
+                        </h2>
+
+                        <p class="mt-1 text-xs text-slate-400">
+                            Manage customer account permissions.
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                @if (customer.isActive) {
+
+                <!-- BLOCK CUSTOMER -->
+
+                <div class="flex flex-wrap items-center
+                                    justify-between gap-5 rounded-xl
+                                    border border-red-500/20
+                                    bg-red-500/5 p-5">
+
+                    <div class="flex items-start gap-3">
+
+                        <div class="flex h-10 w-10 shrink-0
+                                            items-center justify-center
+                                            rounded-lg bg-red-500/10
+                                            text-red-400">
+
+                            <i class="ti ti-ban text-xl"></i>
+
+                        </div>
+
+                        <div>
+
+                            <p class="text-sm font-semibold text-red-300">
+                                Block Customer
+                            </p>
+
+                            <p class="mt-2 max-w-lg text-xs
+                                              leading-6 text-slate-400">
+
+                                Restrict this customer's account access.
+                                You can unblock the account later.
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <button type="button" (click)="toggleStatus(customer)" [disabled]="changing()" class="inline-flex items-center gap-2
+                                       rounded-lg bg-red-600 px-5 py-3
+                                       text-sm font-medium text-white
+                                       transition hover:bg-red-500
+                                       disabled:cursor-not-allowed
+                                       disabled:opacity-50">
+
+                        @if (changing()) {
+
+                        <span class="h-4 w-4 animate-spin
+                                                 rounded-full border-2
+                                                 border-white/30
+                                                 border-t-white">
+                        </span>
+
+                        }
+
+                        @else {
+
+                        <i class="ti ti-ban text-lg"></i>
+
+                        }
+
+                        {{ changing()
                         ? 'Updating...'
-                        : customer.isActive
-                            ? 'Block Customer'
-                            : 'Unblock Customer' }}
+                        : 'Block Customer' }}
 
-                </button>
+                    </button>
 
-            </div>
+                </div>
+
+                }
+
+                @else {
+
+                <!-- UNBLOCK CUSTOMER -->
+
+                <div class="flex flex-wrap items-center
+                                    justify-between gap-5 rounded-xl
+                                    border border-emerald-500/20
+                                    bg-emerald-500/5 p-5">
+
+                    <div class="flex items-start gap-3">
+
+                        <div class="flex h-10 w-10 shrink-0
+                                            items-center justify-center
+                                            rounded-lg bg-emerald-500/10
+                                            text-emerald-400">
+
+                            <i class="ti ti-lock-open text-xl"></i>
+
+                        </div>
+
+                        <div>
+
+                            <p class="text-sm font-semibold text-emerald-300">
+                                Unblock Customer
+                            </p>
+
+                            <p class="mt-2 max-w-lg text-xs
+                                              leading-6 text-slate-400">
+
+                                Restore access to this customer's account.
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <button type="button" (click)="toggleStatus(customer)" [disabled]="changing()" class="inline-flex items-center gap-2
+                                       rounded-lg bg-emerald-600 px-5 py-3
+                                       text-sm font-medium text-white
+                                       transition hover:bg-emerald-500
+                                       disabled:cursor-not-allowed
+                                       disabled:opacity-50">
+
+                        @if (changing()) {
+
+                        <span class="h-4 w-4 animate-spin
+                                                 rounded-full border-2
+                                                 border-white/30
+                                                 border-t-white">
+                        </span>
+
+                        }
+
+                        @else {
+
+                        <i class="ti ti-lock-open text-lg"></i>
+
+                        }
+
+                        {{ changing()
+                        ? 'Updating...'
+                        : 'Unblock Customer' }}
+
+                    </button>
+
+                </div>
+
+                }
+
+            </section>
 
         </div>
 
-    }
+        }
+
+    </div>
 
 </div>

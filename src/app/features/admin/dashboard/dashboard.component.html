@@ -1,4 +1,4 @@
-<div class="min-h-screen bg-[#F7F3EC]">
+<div class="df-dashboard min-h-screen bg-[#0B1120]">
 
     <!-- ============================= -->
     <!-- LOADING -->
@@ -11,10 +11,10 @@
         <div class="text-center">
 
             <div
-                class="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-[#D4552B]/20 border-t-[#D4552B]">
+                class="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-[#27456E] border-t-[#3B82F6]">
             </div>
 
-            <p class="text-sm text-gray-500">
+            <p class="text-sm text-slate-400">
                 Loading dashboard...
             </p>
 
@@ -31,14 +31,14 @@
 
     @if (!loading && error) {
 
-    <div class="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
+    <div class="rounded-2xl border border-[#65313E] bg-[#39232D] p-6 text-center">
 
-        <p class="font-medium text-red-600">
+        <p class="font-medium text-[#F87171]">
             {{ error }}
         </p>
 
         <button type="button" (click)="loadDashboard()"
-            class="mt-4 rounded-lg bg-[#1C1C1C] px-5 py-2 text-sm text-white transition hover:bg-black">
+            class="mt-4 rounded-lg bg-[#162033] px-5 py-2 text-sm text-white transition hover:bg-[#2563EB]">
 
             Try Again
 
@@ -59,16 +59,16 @@
 
         <div>
 
-            <p class="mb-1 text-sm font-medium text-[#D4552B]">
+            <p class="mb-1 text-sm font-medium text-[#60A5FA]">
                 Overview
             </p>
 
-            <h1 class="text-3xl font-semibold tracking-tight text-[#1C1C1C]">
-                Good morning, Admin.
+            <h1 class="text-3xl font-semibold tracking-tight text-slate-100">
+                Store overview
             </h1>
 
-            <p class="mt-2 text-sm text-gray-500">
-                Here's what's happening with your store.
+            <p class="mt-2 text-sm text-slate-400">
+                Monitor your sales, orders and inventory.
             </p>
 
         </div>
@@ -79,21 +79,21 @@
         <div class="flex flex-wrap gap-3">
 
             <a routerLink="/admin/products/add"
-                class="rounded-xl bg-[#1C1C1C] px-5 py-3 text-sm font-medium text-white transition hover:bg-black">
+                class="rounded-xl bg-[#2563EB] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#2563EB]">
 
                 + Add Product
 
             </a>
 
             <a routerLink="/admin/orders"
-                class="rounded-xl border border-black/10 bg-white px-5 py-3 text-sm font-medium text-[#1C1C1C] transition hover:border-black/20 hover:bg-gray-50">
+                class="rounded-xl border border-[#263449] bg-[#162033] px-5 py-3 text-sm font-medium text-slate-100 transition hover:border-[#334155] hover:bg-[#1E293B]">
 
                 View Orders
 
             </a>
 
             <a routerLink="/admin/users"
-                class="rounded-xl border border-black/10 bg-white px-5 py-3 text-sm font-medium text-[#1C1C1C] transition hover:border-black/20 hover:bg-gray-50">
+                class="rounded-xl border border-[#263449] bg-[#162033] px-5 py-3 text-sm font-medium text-slate-100 transition hover:border-[#334155] hover:bg-[#1E293B]">
 
                 Manage Users
 
@@ -111,12 +111,12 @@
     <!-- REVENUE -->
 
     <div
-        class="group relative overflow-hidden rounded-2xl bg-[#1C1C1C] p-6 text-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
+        class="group relative overflow-hidden rounded-2xl bg-[#162033] p-6 text-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
 
         <div class="flex items-start justify-between">
 
             <div>
-                <p class="text-sm font-medium text-white/55">
+                <p class="text-sm font-medium text-slate-400">
                     Net Revenue
                 </p>
 
@@ -125,19 +125,19 @@
                 </h2>
             </div>
 
-            <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 text-xl text-[#E6A17F]">
+            <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-[#24344D] text-xl text-[#93C5FD]">
                 ₹
             </div>
 
         </div>
 
-        <div class="mt-7 flex items-center justify-between border-t border-white/10 pt-4">
+        <div class="mt-7 flex items-center justify-between border-t border-[#263449] pt-4">
 
-            <p class="text-xs text-white/45">
+            <p class="text-xs text-slate-400">
                 After processed refunds
             </p>
 
-            <span class="text-xs text-[#E6A17F]">
+            <span class="text-xs text-[#93C5FD]">
                 Revenue
             </span>
 
@@ -149,22 +149,22 @@
     <!-- ORDERS -->
 
     <a routerLink="/admin/orders"
-        class="group rounded-2xl border border-black/[0.04] bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
+        class="group rounded-2xl border border-[#263449] bg-[#162033] p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
 
         <div class="flex items-start justify-between">
 
             <div>
-                <p class="text-sm font-medium text-gray-500">
+                <p class="text-sm font-medium text-slate-400">
                     Total Orders
                 </p>
 
-                <h2 class="mt-4 text-3xl font-semibold tracking-tight text-[#1C1C1C]">
+                <h2 class="mt-4 text-3xl font-semibold tracking-tight text-slate-100">
                     {{ totalOrders }}
                 </h2>
             </div>
 
             <div
-                class="flex h-12 w-12 items-center justify-center rounded-xl bg-[#FCE8DC] text-[#D4552B] transition group-hover:bg-[#D4552B] group-hover:text-white">
+                class="flex h-12 w-12 items-center justify-center rounded-xl bg-[#1D3153] text-[#60A5FA] transition group-hover:bg-[#2563EB] group-hover:text-white">
                 <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M7 17L17 7M7 7h10v10" />
                 </svg>
@@ -172,13 +172,13 @@
 
         </div>
 
-        <div class="mt-7 flex items-center justify-between border-t border-black/5 pt-4">
+        <div class="mt-7 flex items-center justify-between border-t border-[#263449] pt-4">
 
-            <p class="text-xs text-gray-400">
+            <p class="text-xs text-slate-400">
                 All orders placed
             </p>
 
-            <span class="text-xs font-medium text-[#D4552B]">
+            <span class="text-xs font-medium text-[#60A5FA]">
                 View orders →
             </span>
 
@@ -190,22 +190,22 @@
     <!-- CUSTOMERS -->
 
     <a routerLink="/admin/users"
-        class="group rounded-2xl border border-black/[0.04] bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
+        class="group rounded-2xl border border-[#263449] bg-[#162033] p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
 
         <div class="flex items-start justify-between">
 
             <div>
-                <p class="text-sm font-medium text-gray-500">
+                <p class="text-sm font-medium text-slate-400">
                     Customers
                 </p>
 
-                <h2 class="mt-4 text-3xl font-semibold tracking-tight text-[#1C1C1C]">
+                <h2 class="mt-4 text-3xl font-semibold tracking-tight text-slate-100">
                     {{ totalUsers }}
                 </h2>
             </div>
 
             <div
-                class="flex h-12 w-12 items-center justify-center rounded-xl bg-[#EEF3F5] text-[#4F6D7A] transition group-hover:bg-[#4F6D7A] group-hover:text-white">
+                class="flex h-12 w-12 items-center justify-center rounded-xl bg-[#17334B] text-[#38BDF8] transition group-hover:bg-[#0369A1] group-hover:text-white">
                 <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"
                         d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2m8-10a4 4 0 100-8 4 4 0 000 8zm12 10v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
@@ -214,13 +214,13 @@
 
         </div>
 
-        <div class="mt-7 flex items-center justify-between border-t border-black/5 pt-4">
+        <div class="mt-7 flex items-center justify-between border-t border-[#263449] pt-4">
 
-            <p class="text-xs text-gray-400">
+            <p class="text-xs text-slate-400">
                 Registered users
             </p>
 
-            <span class="text-xs font-medium text-[#4F6D7A]">
+            <span class="text-xs font-medium text-[#38BDF8]">
                 View customers →
             </span>
 
@@ -232,22 +232,22 @@
     <!-- PRODUCTS -->
 
     <a routerLink="/admin/products"
-        class="group rounded-2xl border border-black/[0.04] bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
+        class="group rounded-2xl border border-[#263449] bg-[#162033] p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
 
         <div class="flex items-start justify-between">
 
             <div>
-                <p class="text-sm font-medium text-gray-500">
+                <p class="text-sm font-medium text-slate-400">
                     Active Products
                 </p>
 
-                <h2 class="mt-4 text-3xl font-semibold tracking-tight text-[#1C1C1C]">
+                <h2 class="mt-4 text-3xl font-semibold tracking-tight text-slate-100">
                     {{ totalProducts }}
                 </h2>
             </div>
 
             <div
-                class="flex h-12 w-12 items-center justify-center rounded-xl bg-[#EEF5EF] text-[#3F7D58] transition group-hover:bg-[#3F7D58] group-hover:text-white">
+                class="flex h-12 w-12 items-center justify-center rounded-xl bg-[#153B30] text-[#4ADE80] transition group-hover:bg-[#15803D] group-hover:text-white">
                 <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"
                         d="M12 3l9 5-9 5-9-5 9-5zm-9 5v8l9 5 9-5V8m-9 5v8" />
@@ -256,13 +256,13 @@
 
         </div>
 
-        <div class="mt-7 flex items-center justify-between border-t border-black/5 pt-4">
+        <div class="mt-7 flex items-center justify-between border-t border-[#263449] pt-4">
 
-            <p class="text-xs text-gray-400">
+            <p class="text-xs text-slate-400">
                 Available in store
             </p>
 
-            <span class="text-xs font-medium text-[#3F7D58]">
+            <span class="text-xs font-medium text-[#4ADE80]">
                 View products →
             </span>
 
@@ -283,17 +283,17 @@
 
         <!-- REVENUE -->
 
-        <div class="rounded-2xl bg-white p-6 shadow-sm">
+        <div class="rounded-2xl bg-[#162033] p-6 shadow-sm">
 
             <div class="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
 
                 <div>
 
-                    <p class="text-xs font-medium uppercase tracking-wider text-gray-400">
+                    <p class="text-xs font-medium uppercase tracking-wider text-slate-400">
                         Sales Analytics
                     </p>
 
-                    <h2 class="mt-1 text-lg font-semibold text-[#1C1C1C]">
+                    <h2 class="mt-1 text-lg font-semibold text-slate-100">
                         Revenue Overview
                     </h2>
 
@@ -302,12 +302,12 @@
 
                 <!-- DAY / WEEK / MONTH -->
 
-                <div class="flex w-fit items-center gap-1 rounded-full bg-[#F7F3EC] p-1">
+                <div class="flex w-fit items-center gap-1 rounded-full bg-[#0B1120] p-1">
 
                     <button type="button" (click)="setRevenuePeriod('day')" [disabled]="revenueLoading"
                         class="rounded-full px-4 py-2 text-xs font-medium transition"
-                        [style.background]="revenuePeriod === 'day' ? '#1C1C1C' : 'transparent'"
-                        [style.color]="revenuePeriod === 'day' ? '#FFFFFF' : '#6B6B6B'">
+                        [style.background]="revenuePeriod === 'day' ? '#2563EB' : 'transparent'"
+                        [style.color]="revenuePeriod === 'day' ? '#FFFFFF' : '#94A3B8'">
 
                         Day
 
@@ -316,8 +316,8 @@
 
                     <button type="button" (click)="setRevenuePeriod('week')" [disabled]="revenueLoading"
                         class="rounded-full px-4 py-2 text-xs font-medium transition"
-                        [style.background]="revenuePeriod === 'week' ? '#1C1C1C' : 'transparent'"
-                        [style.color]="revenuePeriod === 'week' ? '#FFFFFF' : '#6B6B6B'">
+                        [style.background]="revenuePeriod === 'week' ? '#2563EB' : 'transparent'"
+                        [style.color]="revenuePeriod === 'week' ? '#FFFFFF' : '#94A3B8'">
 
                         Week
 
@@ -326,8 +326,8 @@
 
                     <button type="button" (click)="setRevenuePeriod('month')" [disabled]="revenueLoading"
                         class="rounded-full px-4 py-2 text-xs font-medium transition"
-                        [style.background]="revenuePeriod === 'month' ? '#1C1C1C' : 'transparent'"
-                        [style.color]="revenuePeriod === 'month' ? '#FFFFFF' : '#6B6B6B'">
+                        [style.background]="revenuePeriod === 'month' ? '#2563EB' : 'transparent'"
+                        [style.color]="revenuePeriod === 'month' ? '#FFFFFF' : '#94A3B8'">
 
                         Month
 
@@ -340,13 +340,13 @@
 
             
     @if (revenueLoading) {
-      <p class="text-xs text-gray-500">
+      <p class="text-xs text-slate-400">
         Loading revenue...
       </p>
     }
 
     @if (revenueError) {
-      <p class="text-sm text-red-600">
+      <p class="text-sm text-[#F87171]">
         {{ revenueError }}
       </p>
     }
@@ -364,15 +364,15 @@
 
         <!-- ORDER STATUS -->
 
-        <div class="rounded-2xl bg-white p-6 shadow-sm">
+        <div class="rounded-2xl bg-[#162033] p-6 shadow-sm">
 
             <div class="mb-6">
 
-                <p class="text-xs font-medium uppercase tracking-wider text-gray-400">
+                <p class="text-xs font-medium uppercase tracking-wider text-slate-400">
                     Orders
                 </p>
 
-                <h2 class="mt-1 text-lg font-semibold text-[#1C1C1C]">
+                <h2 class="mt-1 text-lg font-semibold text-slate-100">
                     Order Status
                 </h2>
 
@@ -391,26 +391,26 @@
 
             <div class="mt-5 grid grid-cols-2 gap-3">
 
-                <div class="rounded-xl bg-[#FCE8DC] p-4">
+                <div class="rounded-xl bg-[#1D3153] p-4">
 
-                    <p class="text-xs text-gray-500">
+                    <p class="text-xs text-slate-400">
                         Pending
                     </p>
 
-                    <p class="mt-1 text-xl font-semibold text-[#D4552B]">
+                    <p class="mt-1 text-xl font-semibold text-[#60A5FA]">
                         {{ orderStatusChartData.datasets[0].data[0] }}
                     </p>
 
                 </div>
 
 
-                <div class="rounded-xl bg-[#F8ECEC] p-4">
+                <div class="rounded-xl bg-[#39232D] p-4">
 
-                    <p class="text-xs text-gray-500">
+                    <p class="text-xs text-slate-400">
                         Cancelled
                     </p>
 
-                    <p class="mt-1 text-xl font-semibold text-[#B94A48]">
+                    <p class="mt-1 text-xl font-semibold text-[#F87171]">
                         {{ orderStatusChartData.datasets[0].data[3] }}
                     </p>
 
@@ -432,15 +432,15 @@
 
         <!-- CATEGORY -->
 
-        <div class="rounded-2xl bg-white p-6 shadow-sm">
+        <div class="rounded-2xl bg-[#162033] p-6 shadow-sm">
 
             <div class="mb-6">
 
-                <p class="text-xs font-medium uppercase tracking-wider text-gray-400">
+                <p class="text-xs font-medium uppercase tracking-wider text-slate-400">
                     Inventory Status
                 </p>
 
-                <h2 class="mt-1 text-lg font-semibold text-[#1C1C1C]">
+                <h2 class="mt-1 text-lg font-semibold text-slate-100">
                     Inventory Overview
                 </h2>
 
@@ -461,11 +461,11 @@
 
                     <div class="text-center">
 
-                        <p class="text-sm font-medium text-gray-500">
+                        <p class="text-sm font-medium text-slate-400">
                             No inventory data yet
                         </p>
 
-                        <p class="mt-1 text-xs text-gray-400">
+                        <p class="mt-1 text-xs text-slate-400">
                             Product statistics will appear here
                         </p>
 
@@ -482,23 +482,23 @@
 
         <!-- STOCK ALERTS -->
 
-        <div class="rounded-2xl bg-white p-6 shadow-sm">
+        <div class="rounded-2xl bg-[#162033] p-6 shadow-sm">
 
             <div class="mb-6 flex items-center justify-between">
 
                 <div>
 
-                    <p class="text-xs font-medium uppercase tracking-wider text-gray-400">
+                    <p class="text-xs font-medium uppercase tracking-wider text-slate-400">
                         Inventory
                     </p>
 
-                    <h2 class="mt-1 text-lg font-semibold text-[#1C1C1C]">
+                    <h2 class="mt-1 text-lg font-semibold text-slate-100">
                         Stock Alerts
                     </h2>
 
                 </div>
 
-                <a routerLink="/admin/products" class="text-xs font-medium text-[#D4552B] hover:underline">
+                <a routerLink="/admin/products" class="text-xs font-medium text-[#60A5FA] hover:underline">
 
                     View Products
 
@@ -509,19 +509,19 @@
 
             @if (lowStockProducts.length > 0) {
 
-            <div class="space-y-3">
+            <div class="space-y-3 max-h-[330px] overflow-y-auto pr-1">
 
                 @for (product of lowStockProducts; track product.id) {
 
-                <div class="flex items-center justify-between rounded-xl border border-black/5 bg-[#F7F3EC] p-4">
+                <div class="flex items-center justify-between rounded-xl border border-[#263449] bg-[#0B1120] p-4">
 
                     <div class="min-w-0">
 
-                        <p class="truncate text-sm font-medium text-[#1C1C1C]">
+                        <p class="truncate text-sm font-medium text-slate-100">
                             {{ product.name }}
                         </p>
 
-                        <p class="mt-1 text-xs text-gray-400">
+                        <p class="mt-1 text-xs text-slate-400">
                             Price: INR {{ product.price | number }}
                         </p>
 
@@ -532,17 +532,17 @@
 
                         @if (product.stock === 0) {
 
-                        <p class="text-sm font-semibold text-red-600">
+                        <p class="text-sm font-semibold text-[#F87171]">
                             Out of stock
                         </p>
 
                         } @else {
 
-                        <p class="text-sm font-semibold text-[#D4552B]">
+                        <p class="text-sm font-semibold text-[#60A5FA]">
                             {{ product.stock }}
                         </p>
 
-                        <p class="text-[11px] text-gray-400">
+                        <p class="text-[11px] text-slate-400">
                             left
                         </p>
 
@@ -563,17 +563,17 @@
                 <div class="text-center">
 
                     <div
-                        class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#EEF5EF] text-[#3F7D58]">
+                        class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#153B30] text-[#4ADE80]">
 
                         ✓
 
                     </div>
 
-                    <p class="mt-4 text-sm font-medium text-[#1C1C1C]">
+                    <p class="mt-4 text-sm font-medium text-slate-100">
                         Inventory looks good
                     </p>
 
-                    <p class="mt-1 text-xs text-gray-400">
+                    <p class="mt-1 text-xs text-slate-400">
                         No low-stock products
                     </p>
 
@@ -592,23 +592,23 @@
     <!-- TOP SELLING PRODUCTS -->
     <!-- ============================= -->
 
-    <div class="mt-6 rounded-2xl bg-white p-6 shadow-sm">
+    <div class="mt-6 rounded-2xl bg-[#162033] p-6 shadow-sm">
 
         <div class="mb-6 flex items-center justify-between">
 
             <div>
 
-                <p class="text-xs font-medium uppercase tracking-wider text-gray-400">
+                <p class="text-xs font-medium uppercase tracking-wider text-slate-400">
                     Inventory Status
                 </p>
 
-                <h2 class="mt-1 text-lg font-semibold text-[#1C1C1C]">
+                <h2 class="mt-1 text-lg font-semibold text-slate-100">
                     Top Selling Products
                 </h2>
 
             </div>
 
-            <a routerLink="/admin/products" class="text-xs font-medium text-[#D4552B] hover:underline">
+            <a routerLink="/admin/products" class="text-xs font-medium text-[#60A5FA] hover:underline">
 
                 View Products
 
@@ -626,7 +626,7 @@
             track item.product.id
             ) {
 
-            <div class="rounded-xl border border-black/5 bg-[#F7F3EC] p-4">
+            <div class="rounded-xl border border-[#263449] bg-[#0B1120] p-4">
 
                 <div class="mb-4 flex h-32 items-center justify-center rounded-lg bg-white">
 
@@ -638,7 +638,7 @@
 
 } @else {
 
-  <span class="text-xs text-gray-400">
+  <span class="text-xs text-slate-400">
     Image unavailable
   </span>
 
@@ -647,7 +647,7 @@
                 </div>
 
 
-                <p class="truncate text-sm font-medium text-[#1C1C1C]" [title]="item.product.name">
+                <p class="truncate text-sm font-medium text-slate-100" [title]="item.product.name">
 
                     {{ item.product.name }}
 
@@ -656,11 +656,11 @@
 
                 <div class="mt-2 flex items-center justify-between">
 
-                    <p class="text-xs text-gray-400">
+                    <p class="text-xs text-slate-400">
                         {{ item.product.category }}
                     </p>
 
-                    <p class="text-xs font-semibold text-[#D4552B]">
+                    <p class="text-xs font-semibold text-[#60A5FA]">
                         {{ item.quantity }} sold
                     </p>
 
@@ -676,11 +676,11 @@
 
         <div class="py-12 text-center">
 
-            <p class="text-sm font-medium text-gray-500">
+            <p class="text-sm font-medium text-slate-400">
                 No inventory data yet
             </p>
 
-            <p class="mt-1 text-xs text-gray-400">
+            <p class="mt-1 text-xs text-slate-400">
                 Top selling products will appear here
             </p>
 
@@ -695,23 +695,23 @@
     <!-- RECENT ORDERS -->
     <!-- ============================= -->
 
-    <div class="mt-6 rounded-2xl bg-white p-6 shadow-sm">
+    <div class="mt-6 rounded-2xl bg-[#162033] p-6 shadow-sm">
 
         <div class="mb-6 flex items-center justify-between">
 
             <div>
 
-                <p class="text-xs font-medium uppercase tracking-wider text-gray-400">
+                <p class="text-xs font-medium uppercase tracking-wider text-slate-400">
                     Orders
                 </p>
 
-                <h2 class="mt-1 text-lg font-semibold text-[#1C1C1C]">
+                <h2 class="mt-1 text-lg font-semibold text-slate-100">
                     Recent Orders
                 </h2>
 
             </div>
 
-            <a routerLink="/admin/orders" class="text-xs font-medium text-[#D4552B] hover:underline">
+            <a routerLink="/admin/orders" class="text-xs font-medium text-[#60A5FA] hover:underline">
 
                 View All
 
@@ -728,33 +728,33 @@
 
                 <thead>
 
-                    <tr class="border-b border-black/5">
+                    <tr class="border-b border-[#263449]">
 
-                        <th class="pb-4 text-left text-xs font-medium uppercase tracking-wider text-gray-400">
+                        <th class="pb-4 text-left text-xs font-medium uppercase tracking-wider text-slate-400">
 
                             Order
 
                         </th>
 
-                        <th class="pb-4 text-left text-xs font-medium uppercase tracking-wider text-gray-400">
+                        <th class="pb-4 text-left text-xs font-medium uppercase tracking-wider text-slate-400">
 
                             Customer
 
                         </th>
 
-                        <th class="pb-4 text-left text-xs font-medium uppercase tracking-wider text-gray-400">
+                        <th class="pb-4 text-left text-xs font-medium uppercase tracking-wider text-slate-400">
 
                             Date
 
                         </th>
 
-                        <th class="pb-4 text-left text-xs font-medium uppercase tracking-wider text-gray-400">
+                        <th class="pb-4 text-left text-xs font-medium uppercase tracking-wider text-slate-400">
 
                             Total
 
                         </th>
 
-                        <th class="pb-4 text-right text-xs font-medium uppercase tracking-wider text-gray-400">
+                        <th class="pb-4 text-right text-xs font-medium uppercase tracking-wider text-slate-400">
 
                             Status
 
@@ -772,11 +772,11 @@
                     track order.id
                     ) {
 
-                    <tr class="border-b border-black/5 last:border-0">
+                    <tr class="border-b border-[#263449] last:border-0">
 
                         <td class="py-4">
 
-                            <p class="text-sm font-medium text-[#1C1C1C]">
+                            <p class="text-sm font-medium text-slate-100">
                                 #{{ order.id }}
                             </p>
 
@@ -785,7 +785,7 @@
 
                         <td class="py-4">
 
-                            <p class="text-sm text-gray-600">
+                            <p class="text-sm text-slate-300">
                                 {{ order.fullName }}
                             </p>
 
@@ -794,7 +794,7 @@
 
                         <td class="py-4">
 
-                            <p class="text-sm text-gray-500">
+                            <p class="text-sm text-slate-400">
                                 {{ order.createdAt | date:'dd MMM yyyy' }}
                             </p>
 
@@ -803,7 +803,7 @@
 
                         <td class="py-4">
 
-                            <p class="text-sm font-medium text-[#1C1C1C]">
+                            <p class="text-sm font-medium text-slate-100">
                                 ₹{{ order.total | number }}
                             </p>
 
@@ -815,12 +815,12 @@
                             @if (order.status.startsWith('pending')) {
 
                             <span
-                                class="inline-flex rounded-full bg-[#FCE8DC] px-3 py-1 text-xs font-medium text-[#D4552B]">{{ order.statusLabel }}</span>
+                                class="inline-flex rounded-full bg-[#1D3153] px-3 py-1 text-xs font-medium text-[#60A5FA]">{{ order.statusLabel }}</span>
 
                             } @else if (order.status === 'confirmed') {
 
                             <span
-                                class="inline-flex rounded-full bg-[#EEF3F5] px-3 py-1 text-xs font-medium text-[#4F6D7A]">
+                                class="inline-flex rounded-full bg-[#17334B] px-3 py-1 text-xs font-medium text-[#38BDF8]">
 
                                 Confirmed
 
@@ -829,7 +829,7 @@
                             } @else if (order.status === 'delivered') {
 
                             <span
-                                class="inline-flex rounded-full bg-[#EEF5EF] px-3 py-1 text-xs font-medium text-[#3F7D58]">
+                                class="inline-flex rounded-full bg-[#153B30] px-3 py-1 text-xs font-medium text-[#4ADE80]">
 
                                 Delivered
 
@@ -838,7 +838,7 @@
                             } @else {
 
                             <span
-                                class="inline-flex rounded-full bg-[#F8ECEC] px-3 py-1 text-xs font-medium text-[#B94A48]">{{ order.statusLabel }}</span>
+                                class="inline-flex rounded-full bg-[#39232D] px-3 py-1 text-xs font-medium text-[#F87171]">{{ order.statusLabel }}</span>
 
                             }
 
@@ -858,11 +858,11 @@
 
         <div class="py-12 text-center">
 
-            <p class="text-sm font-medium text-gray-500">
+            <p class="text-sm font-medium text-slate-400">
                 No orders yet
             </p>
 
-            <p class="mt-1 text-xs text-gray-400">
+            <p class="mt-1 text-xs text-slate-400">
                 Recent orders will appear here
             </p>
 
@@ -883,9 +883,9 @@
         <!-- PENDING -->
 
         <a routerLink="/admin/orders"
-            class="rounded-2xl border border-[#D4552B]/10 bg-[#FCE8DC] p-5 transition hover:-translate-y-0.5">
+            class="rounded-2xl border border-[#27456E] bg-[#1D3153] p-5 transition hover:-translate-y-0.5">
 
-            <p class="text-xs font-medium uppercase tracking-wider text-[#9B4A2C]">
+            <p class="text-xs font-medium uppercase tracking-wider text-[#93C5FD]">
                 Needs Attention
             </p>
 
@@ -893,17 +893,17 @@
 
                 <div>
 
-                    <p class="text-2xl font-semibold text-[#1C1C1C]">
+                    <p class="text-2xl font-semibold text-slate-100">
                         {{ orderStatusChartData.datasets[0].data[0] }}
                     </p>
 
-                    <p class="mt-1 text-xs text-gray-500">
+                    <p class="mt-1 text-xs text-slate-400">
                         Pending orders
                     </p>
 
                 </div>
 
-                <span class="text-xl text-[#D4552B]">
+                <span class="text-xl text-[#60A5FA]">
                     →
                 </span>
 
@@ -915,9 +915,9 @@
         <!-- LOW STOCK -->
 
         <a routerLink="/admin/products"
-            class="rounded-2xl border border-[#C58B39]/10 bg-[#FBF4E6] p-5 transition hover:-translate-y-0.5">
+            class="rounded-2xl border border-[#624D25] bg-[#3B3020] p-5 transition hover:-translate-y-0.5">
 
-            <p class="text-xs font-medium uppercase tracking-wider text-[#96702C]">
+            <p class="text-xs font-medium uppercase tracking-wider text-[#FBBF24]">
                 Inventory
             </p>
 
@@ -925,17 +925,17 @@
 
                 <div>
 
-                    <p class="text-2xl font-semibold text-[#1C1C1C]">
+                    <p class="text-2xl font-semibold text-slate-100">
                         {{ lowStockCount }}
                     </p>
 
-                    <p class="mt-1 text-xs text-gray-500">
+                    <p class="mt-1 text-xs text-slate-400">
                         Low-stock products
                     </p>
 
                 </div>
 
-                <span class="text-xl text-[#C58B39]">
+                <span class="text-xl text-[#FBBF24]">
                     →
                 </span>
 
@@ -947,9 +947,9 @@
         <!-- CANCELLED -->
 
         <a routerLink="/admin/orders"
-            class="rounded-2xl border border-[#B94A48]/10 bg-[#F8ECEC] p-5 transition hover:-translate-y-0.5">
+            class="rounded-2xl border border-[#65313E] bg-[#39232D] p-5 transition hover:-translate-y-0.5">
 
-            <p class="text-xs font-medium uppercase tracking-wider text-[#9D4947]">
+            <p class="text-xs font-medium uppercase tracking-wider text-[#FCA5A5]">
                 Order Issues
             </p>
 
@@ -957,17 +957,17 @@
 
                 <div>
 
-                    <p class="text-2xl font-semibold text-[#1C1C1C]">
+                    <p class="text-2xl font-semibold text-slate-100">
                         {{ orderStatusChartData.datasets[0].data[3] }}
                     </p>
 
-                    <p class="mt-1 text-xs text-gray-500">
+                    <p class="mt-1 text-xs text-slate-400">
                         Cancelled orders
                     </p>
 
                 </div>
 
-                <span class="text-xl text-[#B94A48]">
+                <span class="text-xl text-[#F87171]">
                     →
                 </span>
 

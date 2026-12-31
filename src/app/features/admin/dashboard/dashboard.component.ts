@@ -1,4 +1,14 @@
-import { DestroyRef } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  inject
+} from '@angular/core';
+
+import {
+  DecimalPipe,
+  DatePipe
+} from '@angular/common';
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
@@ -10,16 +20,6 @@ import {
   RevenuePeriod,
   SalesResponse
 } from '../../../core/models/dashboard.model';
-import {
-  ChangeDetectorRef,
-  Component,
-  inject
-} from '@angular/core';
-
-import {
-  DecimalPipe,
-  DatePipe
-} from '@angular/common';
 
 import { DashboardService } from '../../../core/services/dashboard/dashboard';
 
@@ -29,33 +29,38 @@ import {
 } from 'chart.js';
 
 import { BaseChartDirective } from 'ng2-charts';
+
 import { RouterLink } from '@angular/router';
 
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
+
   imports: [
     DecimalPipe,
     BaseChartDirective,
     DatePipe,
     RouterLink
   ],
+
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css'
 })
+
 export class DashboardComponent {
 
+  // ==============================
+  // DEPENDENCY INJECTION
+  // ==============================
+
   private dashboardService = inject(DashboardService);
+
   private cdr = inject(ChangeDetectorRef);
 
+  private readonly destroyRef = inject(DestroyRef);
 
-  // ==============================
-  // DATA
-  // ==============================
-
-
-
+  private salesSubscription?: Subscription;
 
 
   // ==============================
@@ -65,6 +70,10 @@ export class DashboardComponent {
   loading = true;
 
   error = '';
+
+  revenueLoading = false;
+
+  revenueError = '';
 
 
   // ==============================
@@ -79,6 +88,8 @@ export class DashboardComponent {
 
   totalRevenue = 0;
 
+  lowStockCount = 0;
+
 
   // ==============================
   // REVENUE PERIOD
@@ -88,7 +99,7 @@ export class DashboardComponent {
 
 
   // ==============================
-  // REVENUE CHART
+  // REVENUE CHART DATA
   // ==============================
 
   revenueChartData: ChartConfiguration<'line'>['data'] = {
@@ -97,9 +108,21 @@ export class DashboardComponent {
 
     datasets: [
       {
-        label: 'Revenue',
+        label: 'Net Revenue',
 
         data: [],
+
+        borderColor: '#60A5FA',
+
+        backgroundColor: 'rgba(59,130,246,0.15)',
+
+        borderWidth: 2,
+
+        pointRadius: 2,
+
+        pointHoverRadius: 5,
+
+        pointBackgroundColor: '#60A5FA',
 
         tension: 0.3,
 
@@ -109,6 +132,10 @@ export class DashboardComponent {
 
   };
 
+
+  // ==============================
+  // REVENUE CHART OPTIONS
+  // ==============================
 
   revenueChartOptions: ChartOptions<'line'> = {
 
@@ -129,14 +156,27 @@ export class DashboardComponent {
 
       tooltip: {
 
+        backgroundColor: '#0F172A',
+
+        titleColor: '#F1F5F9',
+
+        bodyColor: '#CBD5E1',
+
+        borderColor: '#334155',
+
+        borderWidth: 1,
+
+        padding: 12,
+
+        cornerRadius: 8,
+
         callbacks: {
 
           label: (context) => {
 
-            const value =
-              Number(context.raw || 0);
+            const value = Number(context.raw || 0);
 
-            return ` Revenue: ₹${value.toLocaleString('en-IN')}`;
+            return ` Net Revenue: ₹${value.toLocaleString('en-IN')}`;
 
           }
 
@@ -150,8 +190,28 @@ export class DashboardComponent {
 
       x: {
 
+        ticks: {
+
+          color: '#94A3B8',
+
+          maxRotation: 0,
+
+          autoSkip: true,
+
+          maxTicksLimit: 8,
+
+          font: {
+            size: 11
+          }
+
+        },
+
         grid: {
           display: false
+        },
+
+        border: {
+          color: '#263449'
         }
 
       },
@@ -162,9 +222,23 @@ export class DashboardComponent {
 
         ticks: {
 
+          color: '#94A3B8',
+
+          font: {
+            size: 11
+          },
+
           callback: (value) =>
             `₹${Number(value).toLocaleString('en-IN')}`
 
+        },
+
+        grid: {
+          color: '#263449'
+        },
+
+        border: {
+          display: false
         }
 
       }
@@ -175,7 +249,7 @@ export class DashboardComponent {
 
 
   // ==============================
-  // ORDER STATUS CHART
+  // ORDER STATUS CHART DATA
   // ==============================
 
   orderStatusChartData: ChartConfiguration<'bar'>['data'] = {
@@ -184,30 +258,46 @@ export class DashboardComponent {
       'Pending',
       'Confirmed',
       'Delivered',
-      'Cancelled'
+      'Cancelled',
+      'Processing',
+      'Shipped',
+      'Cancellation Pending'
     ],
 
     datasets: [
       {
         label: 'Orders',
 
-        data: [0, 0, 0, 0],
+        data: [0, 0, 0, 0, 0, 0, 0],
 
         backgroundColor: [
-          '#D4552B',
-          '#4F6D7A',
-          '#3F7D58',
-          '#B94A48'
+          '#3B82F6',
+          '#38BDF8',
+          '#22C55E',
+          '#EF4444',
+          '#A78BFA',
+          '#5B7C99',
+          '#F59E0B'
         ],
 
-        borderRadius: 6
+        borderRadius: 6,
+
+        borderSkipped: false,
+
+        maxBarThickness: 20
       }
     ]
 
   };
 
 
+  // ==============================
+  // ORDER STATUS CHART OPTIONS
+  // ==============================
+
   orderStatusChartOptions: ChartOptions<'bar'> = {
+
+    indexAxis: 'y',
 
     responsive: true,
 
@@ -217,18 +307,83 @@ export class DashboardComponent {
 
       legend: {
         display: false
+      },
+
+      tooltip: {
+
+        backgroundColor: '#0F172A',
+
+        titleColor: '#F1F5F9',
+
+        bodyColor: '#CBD5E1',
+
+        borderColor: '#334155',
+
+        borderWidth: 1,
+
+        padding: 12,
+
+        cornerRadius: 8,
+
+        callbacks: {
+
+          label: (context) =>
+            ` Orders: ${context.raw}`
+
+        }
+
       }
 
     },
 
     scales: {
 
-      y: {
+      x: {
 
         beginAtZero: true,
 
         ticks: {
-          precision: 0
+
+          color: '#94A3B8',
+
+          precision: 0,
+
+          font: {
+            size: 11
+          }
+
+        },
+
+        grid: {
+          color: '#263449'
+        },
+
+        border: {
+          display: false
+        }
+
+      },
+
+      y: {
+
+        ticks: {
+
+          color: '#CBD5E1',
+
+          autoSkip: false,
+
+          font: {
+            size: 11
+          }
+
+        },
+
+        grid: {
+          display: false
+        },
+
+        border: {
+          display: false
         }
 
       }
@@ -239,7 +394,7 @@ export class DashboardComponent {
 
 
   // ==============================
-  // PRODUCT CATEGORY CHART
+  // INVENTORY OVERVIEW CHART DATA
   // ==============================
 
   productCategoryChartData: ChartConfiguration<'doughnut'>['data'] = {
@@ -253,22 +408,25 @@ export class DashboardComponent {
         data: [],
 
         backgroundColor: [
-          '#D4552B',
-          '#4F6D7A',
-          '#3F7D58',
-          '#8A6D5A',
-          '#7B61A8',
-          '#C58B39',
-          '#5B7C99',
-          '#A65D5D'
+          '#22C55E',
+          '#F59E0B',
+          '#EF4444'
         ],
 
-        borderWidth: 2
+        borderColor: '#162033',
+
+        borderWidth: 3,
+
+        hoverOffset: 6
       }
     ]
 
   };
 
+
+  // ==============================
+  // INVENTORY CHART OPTIONS
+  // ==============================
 
   productCategoryChartOptions: ChartOptions<'doughnut'> = {
 
@@ -276,10 +434,59 @@ export class DashboardComponent {
 
     maintainAspectRatio: false,
 
+    cutout: '72%',
+
+    layout: {
+      padding: 12
+    },
+
     plugins: {
 
       legend: {
-        position: 'bottom'
+
+        position: 'bottom',
+
+        labels: {
+
+          color: '#CBD5E1',
+
+          usePointStyle: true,
+
+          pointStyle: 'circle',
+
+          padding: 20,
+
+          font: {
+            size: 12
+          }
+
+        }
+
+      },
+
+      tooltip: {
+
+        backgroundColor: '#0F172A',
+
+        titleColor: '#F1F5F9',
+
+        bodyColor: '#CBD5E1',
+
+        borderColor: '#334155',
+
+        borderWidth: 1,
+
+        padding: 12,
+
+        cornerRadius: 8,
+
+        callbacks: {
+
+          label: (context) =>
+            ` ${context.label}: ${context.raw} products`
+
+        }
+
       }
 
     }
@@ -291,17 +498,6 @@ export class DashboardComponent {
   // RECENT ORDERS
   // ==============================
 
-
-  private readonly destroyRef = inject(DestroyRef);
-
-  private salesSubscription?: Subscription;
-
-  revenueLoading = false;
-
-  revenueError = '';
-
-  lowStockCount = 0;
-
   recentOrders: (
     DashboardOrder & {
       id: string;
@@ -310,22 +506,40 @@ export class DashboardComponent {
     }
   )[] = [];
 
+
+  // ==============================
+  // LOW STOCK PRODUCTS
+  // ==============================
+
   lowStockProducts: {
 
     id: string;
+
     name: string;
+
     stock: number;
+
     price: number;
 
   }[] = [];
 
+
+  // ==============================
+  // TOP SELLING PRODUCTS
+  // ==============================
+
   topSellingProducts: {
 
     product: DashboardProduct;
+
     quantity: number;
 
   }[] = [];
 
+
+  // ==============================
+  // COMPONENT INITIALIZATION
+  // ==============================
 
   ngOnInit(): void {
 
@@ -333,6 +547,10 @@ export class DashboardComponent {
 
   }
 
+
+  // ==============================
+  // LOAD DASHBOARD
+  // ==============================
 
   loadDashboard(): void {
 
@@ -362,6 +580,10 @@ export class DashboardComponent {
 
       next: data => {
 
+        // ==============================
+        // SUMMARY STATISTICS
+        // ==============================
+
         this.totalUsers =
           data.customers.totalCustomers;
 
@@ -377,6 +599,11 @@ export class DashboardComponent {
         this.lowStockCount =
           data.products.lowStockProducts;
 
+
+        // ==============================
+        // LOW STOCK PRODUCTS
+        // ==============================
+
         this.lowStockProducts =
           data.products.lowStockItems.map(item => ({
 
@@ -390,8 +617,18 @@ export class DashboardComponent {
 
           }));
 
+
+        // ==============================
+        // BEST SELLING PRODUCTS
+        // ==============================
+
         this.topSellingProducts =
           data.bestSelling;
+
+
+        // ==============================
+        // RECENT ORDERS
+        // ==============================
 
         this.recentOrders =
           data.recentOrders.items.map(order => ({
@@ -412,7 +649,9 @@ export class DashboardComponent {
           }));
 
 
+        // ==============================
         // ORDER STATUS CHART
+        // ==============================
 
         const stats = data.orders;
 
@@ -443,13 +682,13 @@ export class DashboardComponent {
             ],
 
             backgroundColor: [
-              '#D4552B',
-              '#4F6D7A',
-              '#3F7D58',
-              '#B94A48',
-              '#8A6D5A',
+              '#3B82F6',
+              '#38BDF8',
+              '#22C55E',
+              '#EF4444',
+              '#A78BFA',
               '#5B7C99',
-              '#C58B39'
+              '#F59E0B'
             ]
 
           }]
@@ -457,7 +696,9 @@ export class DashboardComponent {
         };
 
 
-                // INVENTORY OVERVIEW CHART
+        // ==============================
+        // INVENTORY OVERVIEW CHART
+        // ==============================
 
         this.productCategoryChartData = {
 
@@ -473,7 +714,7 @@ export class DashboardComponent {
 
             data: [
               data.products.inStockProducts -
-                data.products.lowStockProducts,
+              data.products.lowStockProducts,
 
               data.products.lowStockProducts,
 
@@ -485,8 +726,9 @@ export class DashboardComponent {
         };
 
 
-
+        // ==============================
         // REVENUE CHART
+        // ==============================
 
         this.applyRevenueData(
           data.sales,
@@ -506,6 +748,10 @@ export class DashboardComponent {
 
   }
 
+
+  // ==============================
+  // CHANGE REVENUE PERIOD
+  // ==============================
 
   setRevenuePeriod(period: RevenuePeriod): void {
 
@@ -554,9 +800,16 @@ export class DashboardComponent {
   }
 
 
+  // ==============================
+  // PROCESS REVENUE DATA
+  // ==============================
+
   private applyRevenueData(
+
     response: SalesResponse,
+
     period: RevenuePeriod
+
   ): void {
 
     const totals = new Map<string, number>();
@@ -582,14 +835,19 @@ export class DashboardComponent {
       }
 
       totals.set(
+
         key,
+
         (totals.get(key) ?? 0) + item.netRevenue
+
       );
 
     }
 
     const rows = [...totals.entries()].sort(
+
       (a, b) => a[0].localeCompare(b[0])
+
     );
 
     this.revenueChartData = {
@@ -617,8 +875,14 @@ export class DashboardComponent {
   }
 
 
+  // ==============================
+  // PRODUCT IMAGE URL
+  // ==============================
+
   getProductImage(
+
     product: DashboardProduct
+
   ): string | null {
 
     return this.dashboardService.resolveImageUrl(

@@ -1,29 +1,32 @@
-<div class="min-h-screen bg-[#F7F3EC] px-6 py-8">
+<div class="min-h-screen bg-[#0B1120] text-slate-100">
 
-    <div class="mx-auto max-w-6xl">
-
+    <div class="mx-auto max-w-7xl">
 
         <!-- HEADER -->
 
-        <div class="mb-8 flex items-center justify-between">
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
 
             <div>
 
-                <p class="text-sm font-medium text-gray-500">
+                <p class="mb-2 text-xs text-slate-400">
                     Admin / Orders / Details
                 </p>
 
-                <h1 class="mt-2 text-2xl font-semibold text-[#111111]">
+                <h1 class="text-2xl font-semibold tracking-tight">
                     Order Details
                 </h1>
 
+                <p class="mt-2 text-sm text-slate-400">
+                    Review order information, payments and refunds.
+                </p>
+
             </div>
 
-
             <a routerLink="/admin/orders"
-                class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-[#111111] hover:bg-gray-50">
+                class="inline-flex items-center gap-2 rounded-lg border border-[#334155] bg-[#162033] px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-[#24344D]">
 
-                ← Back to Orders
+                <i class="ti ti-arrow-left"></i>
+                Back to Orders
 
             </a>
 
@@ -34,10 +37,14 @@
 
         @if (loading()) {
 
-        <div class="flex justify-center py-20">
+        <div
+            class="flex min-h-[300px] flex-col items-center justify-center rounded-xl border border-[#263449] bg-[#162033]">
 
-            <div class="h-10 w-10 animate-spin rounded-full border-4 border-gray-200 border-t-[#111111]">
-            </div>
+            <div class="mb-4 h-9 w-9 animate-spin rounded-full border-4 border-slate-700 border-t-blue-500"></div>
+
+            <p class="text-sm text-slate-400">
+                Loading order details...
+            </p>
 
         </div>
 
@@ -48,7 +55,9 @@
 
         @else if (error()) {
 
-        <div class="rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">
+        <div class="flex items-center gap-3 rounded-xl border border-red-500/20 bg-red-500/10 p-5 text-sm text-red-400">
+
+            <i class="ti ti-alert-circle text-xl"></i>
 
             {{ error() }}
 
@@ -57,205 +66,167 @@
         }
 
 
-        <!-- ORDER -->
+        <!-- ORDER CONTENT -->
 
         @else if (order(); as order) {
 
         <div class="space-y-6">
 
-
             <!-- ORDER SUMMARY -->
 
-            <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+            <section class="rounded-xl border border-[#263449] bg-[#162033] p-6">
 
-                <div class="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-5">
 
+                    <div class="flex min-w-0 items-center gap-4">
 
-                    <!-- ORDER INFO -->
+                        <div
+                            class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-400">
 
-                    <div>
+                            <i class="ti ti-receipt text-3xl"></i>
 
-                        <p class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                            Order ID
-                        </p>
+                        </div>
 
-                        <p class="mt-1 text-xl font-semibold text-[#111111]">
-                            #{{ order.orderId }}
-                        </p>
+                        <div class="min-w-0">
 
-                        <p class="mt-1 text-sm text-gray-500">
-                            {{ order.createdAt | date:'medium' }}
-                        </p>
-
-                    </div>
-
-
-                    <!-- STATUS -->
-
-<div>
-
-    <span
-        [class]="statusClass(order.status)"
-        class="inline-flex rounded-full px-4 py-2 text-xs font-semibold">
-
-        {{ order.status }}
-
-    </span>
-
-</div>
-
-</div>
-
-</div>
-
-<!-- CANCELLATION MANAGEMENT -->
-
-<div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-
-    <h2 class="text-base font-semibold text-[#111111]">
-
-        Cancellation and Refund
-
-    </h2>
-
-    @if (cancellation(); as result) {
-
-        <div class="mt-4 space-y-3 text-sm">
-
-            <p>Order status: {{ result.status }}</p>
-
-            <p>Refund status: {{ result.refundStatus }}</p>
-
-            <p>
-                Refund amount:
-                {{ result.refundAmount | currency:order.currency }}
-            </p>
-
-            <p>Reason: {{ result.reason }}</p>
-
-            @if (result.razorpayRefundId) {
-
-                <p class="break-all text-gray-500">
-
-                    Refund ID: {{ result.razorpayRefundId }}
-
-                </p>
-
-            }
-
-        </div>
-
-    }
-
-    @if (cancellationError()) {
-
-        <p class="mt-3 text-sm text-red-600">
-
-            {{ cancellationError() }}
-
-        </p>
-
-    }
-
-    @if (canCancel(order.status)) {
-
-        <textarea
-            [value]="reason()"
-            (input)="reason.set($any($event.target).value)"
-            maxlength="500"
-            rows="3"
-            placeholder="Enter the reason for cancellation"
-            class="mt-4 w-full rounded-xl border p-3 text-sm">
-        </textarea>
-
-        <button
-            (click)="cancelOrder()"
-            [disabled]="cancelling() || reason().trim().length < 5"
-            class="mt-4 rounded-xl border border-red-200 px-5 py-3 text-sm font-semibold text-red-700 disabled:opacity-50">
-
-            {{ cancelling() ? 'Processing...' : 'Cancel Order' }}
-
-        </button>
-
-    }
-
-    @else if (!cancellation()) {
-
-        <p class="mt-3 text-sm text-gray-500">
-
-            Cancellation is not currently available for this order.
-
-        </p>
-
-    }
-
-    <button
-        (click)="loadOrder()"
-        [disabled]="cancelling() || loading()"
-        class="mt-4 block text-sm font-semibold text-[#D4552B]">
-
-        Refresh order status
-
-    </button>
-
-</div>
-
-<!-- CUSTOMER + SHIPPING -->
-
-            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-
-
-                <!-- CUSTOMER -->
-
-                <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-
-                    <h2 class="text-base font-semibold text-[#111111]">
-                        Customer Information
-                    </h2>
-
-
-                    <div class="mt-5 space-y-4">
-
-
-                        <!-- Name -->
-
-                        <div>
-
-                            <p class="text-xs text-gray-500">
-                                Full Name
+                            <p class="text-xs font-medium uppercase tracking-wider text-slate-400">
+                                Order ID
                             </p>
 
-                            <p class="mt-1 text-sm font-medium text-[#111111]">
-                                {{ order.fullName }}
+                            <p class="mt-1 break-all text-base font-semibold text-slate-100">
+                                #{{ order.orderId }}
+                            </p>
+
+                            <p class="mt-2 flex items-center gap-2 text-xs text-slate-400">
+
+                                <i class="ti ti-calendar"></i>
+
+                                {{ order.createdAt | date:'medium' }}
+
                             </p>
 
                         </div>
 
+                    </div>
 
-                        <!-- Phone -->
+                    <span [class]="statusClass(order.status)"
+                        class="inline-flex rounded-full px-4 py-2 text-xs font-semibold">
+
+                        {{ order.status }}
+
+                    </span>
+
+                </div>
+
+                <div class="mt-6 grid grid-cols-1 gap-4 border-t border-[#263449] pt-5 sm:grid-cols-3">
+
+                    <div>
+
+                        <p class="text-xs text-slate-400">
+                            Total Amount
+                        </p>
+
+                        <p class="mt-2 text-2xl font-semibold tabular-nums">
+                            {{ order.totalAmount | currency:order.currency }}
+                        </p>
+
+                    </div>
+
+                    <div>
+
+                        <p class="text-xs text-slate-400">
+                            Payment Status
+                        </p>
+
+                        <p class="mt-2 text-lg font-semibold text-slate-200">
+                            {{ order.paymentStatus }}
+                        </p>
+
+                    </div>
+
+                    <div>
+
+                        <p class="text-xs text-slate-400">
+                            Order Items
+                        </p>
+
+                        <p class="mt-2 text-2xl font-semibold">
+                            {{ order.items.length }}
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- CUSTOMER AND SHIPPING -->
+
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+
+                <!-- CUSTOMER INFORMATION -->
+
+                <section class="rounded-xl border border-[#263449] bg-[#162033] p-6">
+
+                    <div class="mb-5 flex items-center gap-3">
+
+                        <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-500/10 text-blue-400">
+
+                            <i class="ti ti-user text-xl"></i>
+
+                        </div>
+
+                        <h2 class="font-semibold">
+                            Customer Information
+                        </h2>
+
+                    </div>
+
+                    <div class="mb-5 flex items-center gap-3 rounded-xl bg-[#0F172A] p-4">
+
+                        <div
+                            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#1D3153] text-lg font-semibold uppercase text-blue-300">
+
+                            {{ order.fullName.charAt(0) }}
+
+                        </div>
 
                         <div>
 
-                            <p class="text-xs text-gray-500">
-                                Phone
+                            <p class="font-medium">
+                                {{ order.fullName }}
                             </p>
 
-                            <p class="mt-1 text-sm font-medium text-[#111111]">
+                            <p class="mt-1 text-xs text-slate-400">
+                                Customer
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="space-y-4">
+
+                        <div>
+
+                            <p class="text-xs text-slate-400">
+                                Phone Number
+                            </p>
+
+                            <p class="mt-1 text-sm font-medium text-slate-200">
                                 {{ order.phone }}
                             </p>
 
                         </div>
 
-
-                        <!-- User ID -->
-
                         <div>
 
-                            <p class="text-xs text-gray-500">
+                            <p class="text-xs text-slate-400">
                                 User ID
                             </p>
 
-                            <p class="mt-1 text-sm font-medium text-[#111111]">
+                            <p class="mt-1 break-all text-sm text-slate-300">
                                 {{ order.userId }}
                             </p>
 
@@ -263,101 +234,137 @@
 
                     </div>
 
-                </div>
+                </section>
 
 
-                <!-- SHIPPING -->
+                <!-- DELIVERY ADDRESS -->
 
-                <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+                <section class="rounded-xl border border-[#263449] bg-[#162033] p-6">
 
-                    <h2 class="text-base font-semibold text-[#111111]">
-                        Delivery Address
-                    </h2>
+                    <div class="mb-5 flex items-center gap-3">
 
+                        <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-400">
 
-                    <div class="mt-5">
+                            <i class="ti ti-truck-delivery text-xl"></i>
 
-                        <p class="text-sm leading-7 text-gray-700">
+                        </div>
 
-                            {{ order.addressLine }}<br>
-
-                            {{ order.city }}, {{ order.state }}<br>
-
-                            PIN: {{ order.postalCode }}
-
-                        </p>
+                        <h2 class="font-semibold">
+                            Delivery Address
+                        </h2>
 
                     </div>
 
-                </div>
+                    <div class="rounded-xl border border-[#263449] bg-[#0F172A] p-5">
+
+                        <p class="mb-3 flex items-center gap-2 text-sm font-medium text-slate-200">
+
+                            <i class="ti ti-map-pin text-lg text-blue-400"></i>
+
+                            Shipping Address
+
+                        </p>
+
+                        <div class="space-y-2 text-sm leading-6 text-slate-300">
+
+                            <p>{{ order.addressLine }}</p>
+
+                            <p>{{ order.city }}, {{ order.state }}</p>
+
+                            <p>PIN: {{ order.postalCode }}</p>
+
+                        </div>
+
+                    </div>
+
+                </section>
 
             </div>
 
 
             <!-- ORDER ITEMS -->
 
-            <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+            <section class="overflow-hidden rounded-xl border border-[#263449] bg-[#162033]">
 
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-3 border-b border-[#263449] px-6 py-5">
 
-                    <h2 class="text-base font-semibold text-[#111111]">
-                        Order Items
-                    </h2>
+                    <div class="flex items-center gap-3">
 
-                    <p class="text-sm text-gray-500">
+                        <div
+                            class="flex h-10 w-10 items-center justify-center rounded-lg bg-violet-500/10 text-violet-400">
+
+                            <i class="ti ti-package text-xl"></i>
+
+                        </div>
+
+                        <div>
+
+                            <h2 class="font-semibold">
+                                Order Items
+                            </h2>
+
+                            <p class="mt-1 text-xs text-slate-400">
+                                Products included in this order
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <span class="rounded-lg bg-blue-500/10 px-3 py-1.5 text-xs font-medium text-blue-300">
+
                         {{ order.items.length }} item(s)
-                    </p>
+
+                    </span>
 
                 </div>
 
+                <div class="divide-y divide-[#263449]">
 
-                <div class="mt-5 divide-y divide-gray-100">
+                    @for (item of order.items; track item.productId) {
 
-                    @for (
-                    item of order.items;
-                    track item.productId
-                    ) {
+                    <div
+                        class="flex flex-col gap-4 px-6 py-5 transition-colors hover:bg-[#1C2A40] sm:flex-row sm:items-center sm:justify-between">
 
-                    <div class="flex flex-col gap-4 py-5 sm:flex-row sm:items-center sm:justify-between">
-
-
-                        <!-- PRODUCT -->
-
-                        <div class="flex items-center gap-4">
+                        <div class="flex min-w-0 items-center gap-4">
 
                             <img [src]="getImage(item.imageUrl)" [alt]="item.productName"
-                                class="h-20 w-20 rounded-xl bg-gray-50 object-contain">
+                                class="h-20 w-20 shrink-0 rounded-xl border border-[#334155] bg-white p-2 object-contain">
 
+                            <div class="min-w-0">
 
-                            <div>
-
-                                <p class="text-sm font-semibold text-[#111111]">
+                                <p class="text-sm font-semibold text-slate-100">
                                     {{ item.productName }}
                                 </p>
 
-                                <p class="mt-1 text-xs text-gray-500">
+                                <p class="mt-1 break-all text-xs text-slate-500">
                                     Product ID: {{ item.productId }}
                                 </p>
 
-                                <p class="mt-1 text-xs text-gray-500">
+                                <span
+                                    class="mt-2 inline-flex rounded-md bg-[#24344D] px-2.5 py-1 text-xs text-slate-300">
+
                                     Quantity: {{ item.quantity }}
-                                </p>
+
+                                </span>
 
                             </div>
 
                         </div>
 
+                        <div class="shrink-0 text-left sm:text-right">
 
-                        <!-- PRICE -->
+                            <p class="text-base font-semibold tabular-nums">
 
-                        <div class="text-left sm:text-right">
+                                {{ item.unitPrice * item.quantity | currency:order.currency }}
 
-                            <p class="text-sm font-medium text-[#111111]">
-                                ₹{{ item.unitPrice }}
                             </p>
 
-                            <p class="mt-1 text-xs text-gray-500">
-                                ₹{{ item.unitPrice }} × {{ item.quantity }}
+                            <p class="mt-1 text-xs text-slate-400">
+
+                                {{ item.unitPrice | currency:order.currency }}
+                                × {{ item.quantity }}
+
                             </p>
 
                         </div>
@@ -368,67 +375,430 @@
 
                 </div>
 
-            </div>
+                <div class="flex items-center justify-between border-t border-[#263449] bg-[#1E293B] px-6 py-4">
 
-
-            <!-- PAYMENT + TOTAL -->
-
-            <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-
-
-                <!-- PAYMENT -->
-
-<div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-
-    <h2 class="text-base font-semibold text-[#111111]">
-        Payment Information
-    </h2>
-
-    <p class="mt-4 text-sm">
-        Status: {{ order.paymentStatus }}
-    </p>
-
-    @for (payment of order.payments; track payment.paymentId) {
-
-        <div class="mt-4 space-y-2 border-t pt-4 text-sm">
-
-            <p>Provider: Razorpay</p>
-
-            <p>Status: {{ payment.status }}</p>
-
-            <p>Amount: {{ payment.amount | currency:payment.currency }}</p>
-
-            @if (payment.razorpayPaymentId) {
-
-                <p class="break-all text-gray-500">
-
-                    Payment ID: {{ payment.razorpayPaymentId }}
-
-                </p>
-
-            }
-
-        </div>
-
-    }
-
-</div>
-
-<!-- TOTAL -->
-
-                <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-
-                    <p class="text-sm text-gray-500">
-                        Total Amount
+                    <p class="text-sm font-medium text-slate-300">
+                        Order Total
                     </p>
 
-                    <p class="mt-2 text-3xl font-semibold text-[#111111]">
-                        ₹{{ order.totalAmount }}
+                    <p class="text-lg font-semibold text-blue-300">
+                        {{ order.totalAmount | currency:order.currency }}
                     </p>
 
                 </div>
 
+            </section>
+
+
+            <!-- PAYMENT AND TOTAL -->
+
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+
+                <!-- PAYMENT INFORMATION -->
+
+                <section class="rounded-xl border border-[#263449] bg-[#162033] p-6">
+
+                    <div class="mb-5 flex items-center gap-3">
+
+                        <div
+                            class="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-400">
+
+                            <i class="ti ti-credit-card text-xl"></i>
+
+                        </div>
+
+                        <h2 class="font-semibold">
+                            Payment Information
+                        </h2>
+
+                    </div>
+
+                    <div class="flex items-center justify-between rounded-lg bg-[#0F172A] p-4">
+
+                        <span class="text-sm text-slate-400">
+                            Payment Status
+                        </span>
+
+                        <span class="rounded-full bg-blue-500/10 px-3 py-1.5 text-xs font-medium text-blue-300">
+
+                            {{ order.paymentStatus }}
+
+                        </span>
+
+                    </div>
+
+                    @for (payment of order.payments; track payment.paymentId) {
+
+                    <div class="mt-4 space-y-4 rounded-xl border border-[#263449] bg-[#0F172A] p-4">
+
+                        <div class="flex items-center justify-between gap-3">
+
+                            <span class="text-xs text-slate-400">
+                                Payment Provider
+                            </span>
+
+                            <span class="text-sm font-semibold">
+                                Razorpay
+                            </span>
+
+                        </div>
+
+                        <div class="flex items-center justify-between gap-3">
+
+                            <span class="text-xs text-slate-400">
+                                Transaction Status
+                            </span>
+
+                            <span class="text-sm font-medium text-slate-200">
+                                {{ payment.status }}
+                            </span>
+
+                        </div>
+
+                        <div class="flex items-center justify-between gap-3">
+
+                            <span class="text-xs text-slate-400">
+                                Amount
+                            </span>
+
+                            <span class="text-sm font-semibold">
+
+                                {{ payment.amount | currency:payment.currency }}
+
+                            </span>
+
+                        </div>
+
+                        @if (payment.razorpayPaymentId) {
+
+                        <div class="border-t border-[#263449] pt-3">
+
+                            <p class="text-xs text-slate-400">
+                                Payment ID
+                            </p>
+
+                            <p class="mt-2 break-all text-xs text-slate-300">
+
+                                {{ payment.razorpayPaymentId }}
+
+                            </p>
+
+                        </div>
+
+                        }
+
+                    </div>
+
+                    }
+
+                    @empty {
+
+                    <p class="mt-5 text-sm text-slate-400">
+                        No payment transactions available.
+                    </p>
+
+                    }
+
+                </section>
+
+
+                <!-- ORDER TOTAL -->
+
+                <section class="rounded-xl border border-[#263449] bg-[#162033] p-6">
+
+                    <div class="mb-5 flex items-center gap-3">
+
+                        <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-500/10 text-blue-400">
+
+                            <i class="ti ti-currency-rupee text-xl"></i>
+
+                        </div>
+
+                        <h2 class="font-semibold">
+                            Order Summary
+                        </h2>
+
+                    </div>
+
+                    <div class="rounded-xl border border-[#334155] bg-[#0F172A] p-6">
+
+                        <p class="text-sm text-slate-400">
+                            Total Order Amount
+                        </p>
+
+                        <p class="mt-3 text-3xl font-semibold tracking-tight text-blue-300">
+
+                            {{ order.totalAmount | currency:order.currency }}
+
+                        </p>
+
+                        <div class="mt-5 space-y-4 border-t border-[#263449] pt-5">
+
+                            <div class="flex justify-between text-sm">
+
+                                <span class="text-slate-400">
+                                    Currency
+                                </span>
+
+                                <span class="font-medium">
+                                    {{ order.currency }}
+                                </span>
+
+                            </div>
+
+                            <div class="flex justify-between text-sm">
+
+                                <span class="text-slate-400">
+                                    Product Lines
+                                </span>
+
+                                <span class="font-medium">
+                                    {{ order.items.length }}
+                                </span>
+
+                            </div>
+
+                            <div class="flex justify-between text-sm">
+
+                                <span class="text-slate-400">
+                                    Payment Status
+                                </span>
+
+                                <span class="font-medium">
+                                    {{ order.paymentStatus }}
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
             </div>
+
+
+            <!-- CANCELLATION AND REFUND MANAGEMENT -->
+
+            <section class="rounded-xl border border-[#263449] bg-[#162033] p-6">
+
+                <div class="flex flex-wrap items-center justify-between gap-4">
+
+                    <div class="flex items-center gap-3">
+
+                        <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-red-500/10 text-red-400">
+
+                            <i class="ti ti-receipt-refund text-xl"></i>
+
+                        </div>
+
+                        <div>
+
+                            <h2 class="font-semibold">
+                                Cancellation and Refund
+                            </h2>
+
+                            <p class="mt-1 text-xs text-slate-400">
+                                Manage order cancellation and refund information.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <button type="button" (click)="loadOrder()" [disabled]="cancelling() || loading()"
+                        class="inline-flex items-center gap-2 rounded-lg border border-[#334155] px-4 py-2 text-xs font-medium text-blue-400 transition hover:bg-blue-500/10 disabled:opacity-50">
+
+                        <i class="ti ti-refresh text-base"></i>
+
+                        Refresh Status
+
+                    </button>
+
+                </div>
+
+
+                <!-- EXISTING REFUND INFORMATION -->
+
+                @if (cancellation(); as result) {
+
+                <div class="mt-5 rounded-xl border border-[#263449] bg-[#0F172A] p-5">
+
+                    <div class="grid grid-cols-1 gap-5 sm:grid-cols-3">
+
+                        <div>
+
+                            <p class="text-xs text-slate-400">
+                                Order Status
+                            </p>
+
+                            <p class="mt-2 text-sm font-semibold">
+                                {{ result.status }}
+                            </p>
+
+                        </div>
+
+                        <div>
+
+                            <p class="text-xs text-slate-400">
+                                Refund Status
+                            </p>
+
+                            <p class="mt-2 text-sm font-semibold text-blue-300">
+                                {{ result.refundStatus }}
+                            </p>
+
+                        </div>
+
+                        <div>
+
+                            <p class="text-xs text-slate-400">
+                                Refund Amount
+                            </p>
+
+                            <p class="mt-2 text-lg font-semibold text-slate-100">
+
+                                {{ result.refundAmount | currency:order.currency }}
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="mt-5 border-t border-[#263449] pt-4">
+
+                        <p class="text-xs text-slate-400">
+                            Cancellation Reason
+                        </p>
+
+                        <p class="mt-2 text-sm text-slate-200">
+                            {{ result.reason }}
+                        </p>
+
+                    </div>
+
+                    @if (result.razorpayRefundId) {
+
+                    <div class="mt-4">
+
+                        <p class="text-xs text-slate-400">
+                            Razorpay Refund ID
+                        </p>
+
+                        <p class="mt-2 break-all text-sm text-slate-300">
+
+                            {{ result.razorpayRefundId }}
+
+                        </p>
+
+                    </div>
+
+                    }
+
+                </div>
+
+                }
+
+
+                <!-- CANCELLATION ERROR -->
+
+                @if (cancellationError()) {
+
+                <div
+                    class="mt-4 flex items-center gap-3 rounded-lg border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-400">
+
+                    <i class="ti ti-alert-circle text-xl"></i>
+
+                    {{ cancellationError() }}
+
+                </div>
+
+                }
+
+
+                <!-- CANCELLATION FORM -->
+
+                @if (canCancel(order.status)) {
+
+                <div class="mt-5 rounded-xl border border-red-500/20 bg-red-500/5 p-5">
+
+                    <div class="mb-4 flex items-start gap-3">
+
+                        <i class="ti ti-alert-triangle mt-0.5 text-xl text-red-400"></i>
+
+                        <div>
+
+                            <p class="text-sm font-semibold text-red-300">
+                                Cancel this order
+                            </p>
+
+                            <p class="mt-1 text-xs leading-5 text-slate-400">
+                                Cancelling an order may initiate a refund and inventory restoration.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <label for="cancelReason" class="mb-2 block text-xs font-medium text-slate-300">
+
+                        Cancellation Reason
+
+                    </label>
+
+                    <textarea id="cancelReason" [value]="reason()" (input)="reason.set($any($event.target).value)"
+                        maxlength="500" rows="3" placeholder="Enter the reason for cancellation..."
+                        class="w-full resize-y rounded-lg border border-[#334155] bg-[#0F172A] p-4 text-sm text-slate-100 outline-none placeholder:text-slate-500 focus:border-red-500">
+                            </textarea>
+
+                    <div class="mt-2 flex items-center justify-between gap-2 text-xs text-slate-500">
+
+                        <span>Minimum 5 characters</span>
+
+                        <span>{{ reason().length }} / 500</span>
+
+                    </div>
+
+                    <button type="button" (click)="cancelOrder()"
+                        [disabled]="cancelling() || reason().trim().length < 5"
+                        class="mt-5 inline-flex items-center gap-2 rounded-lg bg-red-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-40">
+
+                        @if (cancelling()) {
+
+                        <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
+
+                        }
+
+                        @else {
+
+                        <i class="ti ti-ban text-lg"></i>
+
+                        }
+
+                        {{ cancelling() ? 'Processing...' : 'Cancel Order' }}
+
+                    </button>
+
+                </div>
+
+                }
+
+                @else if (!cancellation()) {
+
+                <div
+                    class="mt-5 flex items-center gap-3 rounded-lg border border-[#263449] bg-[#0F172A] p-4 text-sm text-slate-400">
+
+                    <i class="ti ti-info-circle text-xl text-blue-400"></i>
+
+                    Cancellation is not currently available for this order.
+
+                </div>
+
+                }
+
+            </section>
 
         </div>
 

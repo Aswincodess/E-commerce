@@ -1,0 +1,50 @@
+
+:host {
+    display: block;
+    min-width: 0;
+}
+
+.df-dashboard {
+    color: #f1f5f9;
+    font-family: Inter, "DM Sans", sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+
+.df-dashboard .shadow-sm {
+    border: 1px solid #263449;
+    box-shadow: 0 4px 16px #02061726;
+}
+
+.df-dashboard h1,
+.df-dashboard h2 {
+    letter-spacing: -.45px;
+}
+
+.df-dashboard canvas {
+    max-width: 100%;
+}
+
+.df-dashboard button:disabled {
+    opacity: .5;
+    cursor: wait;
+}
+
+.df-dashboard a:focus-visible,
+.df-dashboard button:focus-visible {
+    outline: 2px solid #60a5fa;
+    outline-offset: 3px;
+}
+
+.df-dashboard table tbody tr:hover {
+    background: #1c2a40;
+}
+
+.df-dashboard ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.df-dashboard ::-webkit-scrollbar-thumb {
+    background: #334155;
+    border-radius: 8px;
+}
